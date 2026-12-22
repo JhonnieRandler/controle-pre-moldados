@@ -11,7 +11,7 @@
    O cadastro das peças (tipos e quantidades) vem dos desenhos de arranjo, em js/dados/pecas.js — não fica no banco.
    Das estacas só LÊ os apontamentos públicos (controles/estacas/apontamentos), para saber quais já foram arrasadas.
    Este módulo não grava nada em controles/estacas. */
-import { refColecao, refDoc, ouvir, transacao } from "./controles.js";
+import { refColecao, refDoc, ouvir, transacao } from "../../controles/firebase/controles.js";
 import { recusa } from "../js/saldo.js";
 import {
   deleteField, serverTimestamp, doc, getDocs, query, orderBy, limit,

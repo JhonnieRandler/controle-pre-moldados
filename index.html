@@ -9,14 +9,19 @@
 <link rel="icon" type="image/svg+xml" href="img/logo.svg">
 <!-- versão dos arquivos: ao publicar uma alteração, troque o número em todos os lugares desta página -->
 <script type="importmap">{"imports":{
-  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.23j",
-  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.23j",
-  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.23j",
-  "./js/saldo.js":"./js/saldo.js?v=2026.12.23j",
-  "./firebase/premoldados.js":"./firebase/premoldados.js?v=2026.12.23j"}}</script>
+  "../controles/firebase/firebase-init.js":"../controles/firebase/firebase-init.js?v=2026.12.24a",
+  "../controles/firebase/controles.js":"../controles/firebase/controles.js?v=2026.12.24a",
+  "../controles/firebase/conta.js":"../controles/firebase/conta.js?v=2026.12.24a",
+  "../controles/js/conta.js":"../controles/js/conta.js?v=2026.12.24a",
+  "../controles/js/sessao.js":"../controles/js/sessao.js?v=2026.12.24a",
+  "../controles/js/teclado.js":"../controles/js/teclado.js?v=2026.12.24a",
+  "./js/saldo.js":"./js/saldo.js?v=2026.12.24a",
+  "./firebase/premoldados.js":"./firebase/premoldados.js?v=2026.12.24a"}}</script>
 <!-- tema salvo (mesma chave dos outros controles) -->
 <script>try { const t = localStorage.getItem("dragagem.tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="css/app.css?v=2026.12.23j">
+<link rel="stylesheet" href="../controles/css/base.css?v=2026.12.24a">
+<link rel="stylesheet" href="../controles/css/painel.css?v=2026.12.24a">
+<link rel="stylesheet" href="css/app.css?v=2026.12.24a">
 <style>
   /* só deste controle */
   body:not([data-lanca-pm="1"]) .so-lanca{display:none !important}
@@ -34,10 +39,8 @@
      Dados: Firebase, controles/premoldados. Cadastro das peças: js/dados/pecas.js (gerado dos desenhos de arranjo). -->
 <body>
 <div id="carregando" class="carregando"></div>
-<script src="js/esqueleto.js?v=2026.12.23j"></script>
+<script src="js/esqueleto.js?v=2026.12.24a"></script>
 <!-- vista explodida da peça (o mesmo three.js da vista das estacas) -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <header>
   <div class="marca">
     <!-- logo: capitel e vigas pré-moldadas sobre estacas (cores do tema; o mesmo desenho está em img/logo.svg) -->
@@ -122,7 +125,7 @@
       <div class="scroll"><table id="t-hist"></table></div></div>
   </section>
 </main>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"></div>
 <div id="rel" class="rel" hidden>
   <div class="rel-bar">
     <b>Modo relatório</b>
@@ -142,6 +145,6 @@
   <div class="dlg-h"><h3 id="dlg-t"></h3><button class="btn sec sm" id="dlg-x">Fechar</button></div>
   <div class="dlg-b" id="dlg-b"></div>
 </dialog>
-<script type="module" src="js/iniciar.js?v=2026.12.23j"></script>
+<script type="module" src="js/iniciar.js?v=2026.12.24a"></script>
 </body>
 </html>

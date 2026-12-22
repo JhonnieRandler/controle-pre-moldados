@@ -8,22 +8,13 @@
         edicao      administrador: tudo e grava
    3. ouve ao vivo os lançamentos (controles/premoldados) e carrega o app.
    O modo só decide o que aparece: as regras do Firestore recusam no servidor qualquer gravação sem o papel certo. */
-import { ligarAnalytics } from "../firebase/firebase-init.js";
+import { ligarAnalytics } from "../../controles/firebase/firebase-init.js";
+import { lerSessao, script, carregar3D } from "../../controles/js/sessao.js";
+import "../../controles/js/teclado.js";
+import { montar as montarConta } from "../../controles/js/conta.js";
 
 const V = new URL(import.meta.url).searchParams.get("v");
 const comV = (u) => (V ? `${u}?v=${V}` : u);
-const script = (src) => new Promise((ok, erro) => {
-  const s = document.createElement("script");
-  s.src = src; s.onload = ok; s.onerror = () => erro(new Error("não foi possível carregar " + src));
-  document.body.appendChild(s);
-});
-const jaEntrou = () => { try { return ["dragagem.conta", "otws.conta"].some((k) => localStorage.getItem(k) === "1"); } catch (e) { return false; } };
-
-async function lerSessao() {
-  if (!jaEntrou()) return { email: null, papel: null };
-  try { return await (await import("../firebase/conta.js")).sessao(); }
-  catch (e) { console.warn("Login:", e); return { email: null, papel: null, erro: e }; }
-}
 const aviso = (msg) => { const el = document.getElementById("sk-texto"); if (el) el.textContent = msg; };
 const erroNaTela = (msg) => {
   const el = document.getElementById("carregando"); if (!el) return;
@@ -58,12 +49,13 @@ async function iniciar() {
   const falhou = (o) => (e) => console.warn(`Firebase (${o}):`, e.code || e);
   E.ouvirMontagem((m) => { window.PM.montagens = m; window.aoMontagem?.(m); }, falhou("montagem"));
   E.ouvirArrasadas((m) => { window.PM.arrasadas = m; window.aoArrasadas?.(m); }, falhou("estacas"));
+  window.carregar3D = carregar3D;                            // js/app.js não é módulo
   await script(comV("js/app.js"));
   { const c = document.getElementById("carregando"); c.classList.add("sai"); setTimeout(() => (c.hidden = true), 400); }
   document.body.classList.add("pronto");
 
-  const conta = await import(comV("./conta.js"));
-  conta.montar(ses, { comV });
+  carregar3D().catch((e) => console.warn(e));                // adianta a vista 3D, com a página já aberta
+  montarConta(ses, { verComo: { chave: "premoldados.verComo", perfis: [["gestao", "Gestão"], ["campo", "Produção (pré-moldados)"], ["fiscal", "Fiscal"], ["publico", "Público (sem login)"]] } });
   ligarAnalytics().catch(() => {});
 }
 

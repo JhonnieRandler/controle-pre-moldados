@@ -13,7 +13,7 @@
   // vai para innerHTML: o texto vem do banco e é tratado aqui
   const dataBR = (s) => (s ? esc(String(s).split("-").reverse().join("/")) : "");
   const dias = (s) => Math.round((new Date(hoje()) - new Date(s)) / 864e5);
-  const toast = (msg) => { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600); };
+  const toast = (msg) => { const t = $("#toast"); (document.querySelector("dialog[open]") || document.body).append(t); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600); };
   const FAMS = ["Capitel", "Viga", "Laje"], PLURAL = { Capitel: "Capitéis", Viga: "Vigas", Laje: "Pré-lajes" }, NOME_FAM = { Capitel: "Capitel", Viga: "Viga", Laje: "Pré-laje" };
   const ORDEM_SEG = ["01A", "01B", "02", "03", "04"];
 
@@ -239,7 +239,7 @@
     if (!d) { $("#mapa-svg").innerHTML = '<div class="muted" style="height:clamp(340px,48vh,580px);display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:6px">Nada no recorte selecionado.</div>'; MP.recorte = null; return; }
     MP.recorte = caixaRecorte(d.ext, temMalha);
     const vb = MP.vb || MP.recorte;
-    $("#mapa-svg").innerHTML = `<svg id="planta" xmlns="${svgNS}" viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}" font-family="Segoe UI,Arial,sans-serif" preserveAspectRatio="xMidYMid meet">${d.o}</svg>`;
+    $("#mapa-svg").innerHTML = `<svg id="planta" tabindex="0" data-setas="polygon[data-id]" aria-label="Planta das peças: setas andam entre as peças, Enter abre" xmlns="${svgNS}" viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}" font-family="Segoe UI,Arial,sans-serif" preserveAspectRatio="xMidYMid meet">${d.o}</svg>`;
     const nb = PL.pecas.filter((p) => p.basico && segOk(p.seg) && (!filtro.fam || famP(p) === filtro.fam)).length;
     $("#pl-leg").innerHTML = (cores === "projeto"
       ? Object.entries(SIT).filter(([k]) => legProj(k)).map(([k, v]) => `<i style="background:${v.cor}" title="${esc(legProj(k))}"></i><span title="${esc(legProj(k))}">${v.nome}</span>`).join(" ") + " · "
@@ -308,6 +308,7 @@
     };
     svg.addEventListener("pointerup", (ev) => solta(ev, true));
     svg.addEventListener("pointercancel", (ev) => solta(ev, false));
+    svg.addEventListener("click", (ev) => { const g = !ev.detail && ev.target.closest("polygon[data-id]"); if (g) VX.abrir(g.dataset.id); });   // detail 0: veio do teclado
   }
   if (PL) {
     $("#pl-estacas").onchange = $("#pl-malha").onchange = $("#pl-cais").onchange = $("#pl-cores").onchange = renderPlanta;
@@ -420,7 +421,7 @@
     },
     iniciar() {
       if (this.r !== null) return !!this.r;
-      if (typeof THREE === "undefined" || !THREE.OrbitControls) { this.r = false; return false; }
+      if (typeof THREE === "undefined" || !THREE.OrbitControls) return false;
       const r = this.r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
       r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       this.sc = new THREE.Scene();
@@ -458,7 +459,12 @@
       card.hidden = false; card.style.left = Math.min(ev.clientX - w.left + 12, w.width - card.offsetWidth - 8) + "px"; card.style.top = Math.max(8, ev.clientY - w.top - card.offsetHeight - 12) + "px";
     },
     montar(p) {
-      if (!this.iniciar()) { $("#vx-msg").style.display = "flex"; return; }
+      if (!this.iniciar()) {   // a biblioteca 3D ainda está baixando: refaz quando chegar, se a mesma ficha continuar aberta
+        const msg = $("#vx-msg"), txt = msg.textContent;
+        msg.style.display = "flex"; msg.textContent = "Carregando a vista 3D…";
+        carregar3D().then(() => { if (msg.isConnected && $("#dlg").open) { msg.style.display = "none"; msg.textContent = txt; this.montar(p); } }, () => { msg.textContent = txt; });
+        return;
+      }
       $("#vx-wrap").appendChild(this.r.domElement);
       while (this.g.children.length) { const m = this.g.children.pop(); m.geometry.dispose(); m.material.dispose(); }
       this.id = p.id;
@@ -572,6 +578,7 @@
     aba = nome;
     document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === nome));
     document.querySelectorAll(".tab").forEach((s) => s.classList.toggle("on", s.id === "tab-" + nome));
+    render();
     if (nome === "hist") renderHist();
   }
   $("#nav").onclick = (ev) => { const b = ev.target.closest("button[data-tab]"); if (b) irPara(b.dataset.tab); };
@@ -709,7 +716,9 @@
   // abrir direto no modo relatório: .../premoldados/#relatorio
   setTimeout(() => { if (location.hash === "#relatorio") abrirRel(); }, 0);
 
-  function render() { renderFonte(); renderPainel(); renderPlanta(); preencherTipos(); atualizarResta(); renderLanc(); renderRel(); }
+  // só a aba aberta é desenhada; as outras, quando a pessoa entra nelas (irPara chama render)
+  const POR_ABA = { painel: [renderPainel, renderPlanta], lancar: [preencherTipos, atualizarResta, renderLanc], lanc: [renderLanc] };
+  function render() { renderFonte(); for (const f of POR_ABA[aba] || []) f(); renderRel(); }
   const reabrir = () => { if ($("#dlg").open && VX.id) VX.abrir(VX.id); };   // ficha aberta acompanha o estoque e os apoios
   window.aoAtualizar = (novo) => { itens = novo; render(); reabrir(); if (aba === "hist") renderHist(); };
   window.aoMontagem = (novo) => { mont = novo; render(); reabrir(); };

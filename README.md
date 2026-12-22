@@ -11,5 +11,5 @@ Mesma base dos outros controles: Firebase `otws-csd`, login Google, coleção `a
   (`controles/premoldados/fabricacao/concretagem`). Histórico em `controles/premoldados/historico` (só acrescenta).
 - **Quem lança:** administrador e Produção com a marcação **Pré-moldados** (`acessos/{e-mail}.pode`). Quem só tem essa
   marcação não grava nada das estacas (regras do Firestore).
-- `firebase/conta.js` e `firebase/firestore.rules` são idênticos aos dos outros repositórios: alterou um, copie para todos.
+- Login, regras do Firestore e visual comum ficam no repositório `controles` (`../controles/`), numa cópia só para todos os sites.
 - Teste sem gravar: na página, troque `PM.gravar` por uma função que não grava.
