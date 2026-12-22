@@ -15,11 +15,11 @@ rules_version = '2';
 //                                (concretagem e montagem das peças, em controles/premoldados/fabricacao); sem a lista,
 //                                as três das estacas (pré-moldados só marcando). Quem só tem "premoldados" não grava
 //                                nada das estacas, nem o histórico delas
-//   papel "gestao" ............. + lê tudo (cronograma, planos, texto interno), sem gravar nada
+//   papel "gestao" ............. + lê cronograma, planos e texto interno (não o histórico), sem gravar nada
 //   papel "admin" .............. + grava tudo e gerencia a lista de acessos (coleção acessos)
 //   marcação "gerencial" ....... lê o painel gerencial (coleção gerencial); o admin sempre lê
 //   quem entrou ............... grava o próprio registro (usuarios) e pode pedir acesso (solicitacoes)
-// Histórico (controles/estacas/historico): quem grava acrescenta uma linha com o próprio e-mail; ninguém altera
+// Histórico (controles/{controle}/historico): só o administrador lê; quem grava acrescenta uma linha com o próprio e-mail; ninguém altera
 // nem apaga. O admin pode acrescentar linhas de migração (migracao: true) em nome de outra pessoa.
 // Nomes antigos ainda aceitos até todos os acessos serem regravados: editor = admin; cronograma e gerente = gestao
 // (gerente também lê o gerencial); producao = campo.
@@ -130,7 +130,7 @@ service cloud.firestore {
       }
       // histórico das alterações das estacas: só acrescenta, sempre com o e-mail de quem gravou
       match /historico/{id} {
-        allow read: if veCronograma();
+        allow read: if ehAdmin();   // quem alterou o quê: só o administrador (Gestão não)
         allow create: if (ehEditor()
             || (controle == 'estacas' && (podeLancar('estacas') || podeLancar('armacao') || podeLancar('concretagem')))
             || (controle == 'premoldados' && podeLancar('premoldados')))

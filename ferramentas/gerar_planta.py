@@ -130,7 +130,7 @@ def situacao_controle():
 
 def apoios(pecas, est):
     """Em que cada peça do executivo apoia (dependência da montagem): capitel -> estacas sob ele ("seg|nome", o id do
-    controle de estacas); viga -> capitéis; pré-laje -> vigas e capitéis. Apoio = sobreposição em planta de mais de 0,05 m²."""
+    controle de estacas); viga -> capitéis; pré-laje -> vigas e capitéis. Apoio = encostar (folga até 15 cm) ao longo de ~0,7 m de borda."""
     fam = lambda p: p.get("familia") or ("Capitel" if int(re.search(r"\d+", p["tipo"])[0]) < 100 else "Viga" if int(re.search(r"\d+", p["tipo"])[0]) < 200 else "Laje")
     exe = [p for p in pecas if not p.get("basico")]
     pol = {p["id"]: Polygon(p["pts"]).buffer(0) for p in exe}
@@ -140,7 +140,13 @@ def apoios(pecas, est):
         if f == "Capitel":
             a = [f"{e[0]}|{e[1]}" for e in est if g.buffer(0.3).contains(Point(e[3], e[4]))]
         else:
-            a = [q["id"] for q in exe if fam(q) in debaixo[f] and pol[q["id"]].intersects(g) and pol[q["id"]].intersection(g).area > 0.05]
+            # a peça de cima encosta na de baixo (o arranjo desenha a pré-laje ao lado da viga, com folga de alguns cm):
+            # vale contato de 15 cm ao longo de pelo menos ~0,7 m de borda; canto que só encosta não conta
+            gb = g.buffer(0.15)
+            a = [q["id"] for q in exe if fam(q) in debaixo[f] and pol[q["id"]].intersects(gb) and pol[q["id"]].intersection(gb).area > 0.1]
+            if not a:   # cortinas e peças de borda: presas pelo concreto in loco às vigas e capitéis a até 1,2 m
+                g1 = g.buffer(1.2)
+                a = [q["id"] for q in exe if fam(q) in debaixo[f] and pol[q["id"]].intersects(g1) and pol[q["id"]].intersection(g1).area > 0.2]
         if a: p["apoio"] = a
     n = collections.Counter(fam(p) for p in exe if not p.get("apoio"))
     if n: print("  peças sem apoio encontrado:", dict(n))

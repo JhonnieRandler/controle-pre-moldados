@@ -6,7 +6,7 @@
    controles/premoldados/fabricacao/montagem     { itens: { id da peça: { id, seg, tipo, data, por, porNome, criadoEm } },
                                                    atualizado_em }   peças montadas, uma a uma (código da planta, ex. 01B-PM-201-017)
    controles/premoldados/historico/{auto}        { em, por, porNome, tipo, acao, alvo, item, antes, depois, motivo }  uma linha por
-                                                   alteração, na mesma gravação; só acrescenta (Gestão e admin leem)
+                                                   alteração, na mesma gravação; só acrescenta (só o administrador lê)
 
    O cadastro das peças (tipos e quantidades) vem dos desenhos de arranjo, em js/dados/pecas.js — não fica no banco.
    Das estacas só LÊ os apontamentos públicos (controles/estacas/apontamentos), para saber quais já foram arrasadas.
@@ -37,7 +37,7 @@ export const ouvirArrasadas = (cb, erro) =>
     cb(m);
   }, erro);
 
-/** Últimas linhas do histórico, da mais nova para a mais antiga (só Gestão e admin conseguem ler). */
+/** Últimas linhas do histórico, da mais nova para a mais antiga (só o administrador consegue ler). */
 export async function historico(n = 300) {
   const s = await getDocs(query(refColecao(ID, "historico"), orderBy("em", "desc"), limit(n)));
   return s.docs.map((d) => ({ id: d.id, ...d.data(), em: d.data().em?.toDate?.() || null }));

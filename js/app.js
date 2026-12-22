@@ -380,9 +380,10 @@
         return `<span class="pill ${ok ? "ok" : "todo"}" title="${ok ? (id.includes("|") ? "arrasada em " : "montada em ") + dataBR(d) : id.includes("|") ? "estaca ainda não arrasada" : "peça ainda não montada"}">${esc(nomeApoio(id))}</span>`; }).join(" ");
       const acima = PL.pecas.filter((q) => (q.apoio || []).includes(p.id) && mont[q.id]);
       return `<div class="vx-mont"><h4 style="margin:6px 0">Montagem</h4>
-        <div class="muted" style="font-size:12px;margin-bottom:6px">Apoia em: ${ap || "nenhuma peça nem estaca (borda, junta ou concreto in loco)"}</div>
+        <div class="muted" style="font-size:12px;margin-bottom:6px">Apoia em: ${ap || "nenhuma peça nem estaca"}</div>
         ${m ? `<div>Montada em <b>${dataBR(m.data)}</b> por ${esc(m.porNome || m.por || "—")}${acima.length ? ` · ${acima.length} peça(s) montada(s) em cima` : ""}
             ${PM.lanca && (PM.edicao || m.por === SES.email) ? ` <button type="button" class="btn danger sm" id="vx-desfaz">Desfazer montagem</button>` : ""}</div>`
+          : PM.lanca && estoque(k, hj) <= 0 ? `<div class="muted">Sem ${esc(p.tipo)} em estoque para montar: concretadas ${fmt(concAte(k, hj))}, montadas ${fmt(montadas(hj)[k] || 0)}. Lance a concretagem antes.</div>`
           : PM.lanca ? `<div class="vx-lanca"><label>Data <input type="date" id="vx-data" value="${hj}" max="${hj}"></label>
             <button type="button" class="btn sm" id="vx-montar">Lançar montagem</button>
             <span class="muted" id="vx-est">Em estoque: ${fmt(Math.max(0, estoque(k, hj)))} ${esc(p.tipo)}</span></div>
@@ -391,7 +392,8 @@
     },
     ligarMontagem(p) {
       const k = `${p.seg}|${p.tipo}`, d = $("#vx-data");
-      if (d) { chipsData(d); d.onchange = () => { $("#vx-est").textContent = `Em estoque em ${dataBR(d.value)}: ${fmt(Math.max(0, estoque(k, d.value)))} ${p.tipo}`; }; }
+      // data com estoque zerado (montagens depois dela ou concretagem posterior): o botão fica desligado
+      if (d) { chipsData(d); d.onchange = () => { const e = estoque(k, d.value); $("#vx-est").textContent = `Em estoque em ${dataBR(d.value)}: ${fmt(Math.max(0, e))} ${p.tipo}`; $("#vx-montar").disabled = e <= 0; }; }
       const b = $("#vx-montar");
       if (b) b.onclick = async () => {
         const data = d.value;
@@ -551,7 +553,7 @@
     catch (e) { console.error(e); toast("Não excluiu: " + (e.code || e.message || e)); b.disabled = false; }
   });
 
-  /* ---------- histórico (Gestão e admin) ---------- */
+  /* ---------- histórico (só o administrador) ---------- */
   async function renderHist() {
     const t = $("#t-hist"); t.innerHTML = `<tbody><tr><td class="muted">Carregando…</td></tr></tbody>`;
     try {
@@ -707,8 +709,8 @@
   setTimeout(() => { if (location.hash === "#relatorio") abrirRel(); }, 0);
 
   function render() { renderFonte(); renderPainel(); renderPlanta(); preencherTipos(); atualizarResta(); renderLanc(); renderRel(); }
-  window.aoAtualizar = (novo) => { itens = novo; render(); if (aba === "hist") renderHist(); };
-  const reabrir = () => { if ($("#dlg").open && VX.id) VX.abrir(VX.id); };
+  const reabrir = () => { if ($("#dlg").open && VX.id) VX.abrir(VX.id); };   // ficha aberta acompanha o estoque e os apoios
+  window.aoAtualizar = (novo) => { itens = novo; render(); reabrir(); if (aba === "hist") renderHist(); };
   window.aoMontagem = (novo) => { mont = novo; render(); reabrir(); };
   window.aoArrasadas = (novo) => { arras = novo; reabrir(); };
   render();
