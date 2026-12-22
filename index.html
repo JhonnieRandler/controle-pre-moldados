@@ -9,13 +9,13 @@
 <link rel="icon" type="image/svg+xml" href="img/logo.svg">
 <!-- versão dos arquivos: ao publicar uma alteração, troque o número em todos os lugares desta página -->
 <script type="importmap">{"imports":{
-  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.22r",
-  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.22r",
-  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.22r",
-  "./firebase/premoldados.js":"./firebase/premoldados.js?v=2026.12.22r"}}</script>
+  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.22s",
+  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.22s",
+  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.22s",
+  "./firebase/premoldados.js":"./firebase/premoldados.js?v=2026.12.22s"}}</script>
 <!-- tema salvo (mesma chave dos outros controles) -->
 <script>try { const t = localStorage.getItem("dragagem.tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="css/app.css?v=2026.12.22r">
+<link rel="stylesheet" href="css/app.css?v=2026.12.22s">
 <style>
   /* só deste controle */
   body:not([data-lanca-pm="1"]) .so-lanca{display:none !important}
@@ -33,7 +33,7 @@
      Dados: Firebase, controles/premoldados. Cadastro das peças: js/dados/pecas.js (gerado dos desenhos de arranjo). -->
 <body>
 <div id="carregando" class="carregando"></div>
-<script src="js/esqueleto.js?v=2026.12.22r"></script>
+<script src="js/esqueleto.js?v=2026.12.22s"></script>
 <header>
   <div class="marca">
     <!-- logo: capitel e vigas pré-moldadas sobre estacas (cores do tema; o mesmo desenho está em img/logo.svg) -->
@@ -44,6 +44,7 @@
     </div>
   </div>
   <div class="topo-acoes">
+    <button class="btn ic" id="b-relatorio" title="Folha 16:9 com o resumo do recorte do Painel, para prints e apresentações" aria-label="Relatório"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="rot">Relatório</span></button>
     <button class="btn ic" id="btnTema" title="Alternar tema claro / escuro (vale também nos outros controles)" aria-label="Alternar tema"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="rot">Tema</span></button>
     <span class="conta" id="conta"></span>
   </div>
@@ -116,6 +117,21 @@
   </section>
 </main>
 <div class="toast" id="toast"></div>
-<script type="module" src="js/iniciar.js?v=2026.12.22r"></script>
+<div id="rel" class="rel" hidden>
+  <div class="rel-bar">
+    <b>Modo relatório</b>
+    <label>Segmento <select id="rel-seg"></select></label>
+    <label>Peças <select id="rel-fam"></select></label>
+    <label>Produção <select id="rel-per"><option value="7">Últimos 7 dias</option><option value="sem">Semana atual</option><option value="semAnt">Semana anterior</option><option value="mes">Mês atual</option><option value="mesAnt">Mês anterior</option><option value="tudo">Desde o início</option><option value="pers">Personalizado</option></select></label>
+    <label>de <input type="date" id="rel-de"></label><label>até <input type="date" id="rel-ate"></label>
+    <label><input type="checkbox" id="rel-fundo" checked> Cais ao fundo</label>
+    <span class="esp"></span>
+    <button class="btn sec sm" id="rel-png">Baixar imagem (PNG)</button>
+    <button class="btn sec sm" id="rel-imprimir">Imprimir / PDF</button>
+    <button class="btn sm" id="rel-fechar">Fechar (Esc)</button>
+  </div>
+  <div class="rel-palco" id="rel-palco"><div class="rel-folha" id="rel-folha"></div></div>
+</div>
+<script type="module" src="js/iniciar.js?v=2026.12.22s"></script>
 </body>
 </html>

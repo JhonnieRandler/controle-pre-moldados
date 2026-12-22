@@ -503,10 +503,3 @@ button.btn.ic svg{width:16px;height:16px;flex:none}
 /* planta dos pré-moldados */
 .pl-leg{font-size:12px;margin-top:6px}.pl-leg i{display:inline-block;width:11px;height:11px;border:1px solid var(--pl-segL);border-radius:2px;vertical-align:-1px;margin:0 3px 0 8px}
 #planta polygon:hover{stroke:var(--ink);stroke-width:.15}
-/* malha e nomes dos segmentos como na planta das estacas */
-.pl-malha line{stroke:var(--pl-malha);stroke-width:.18;stroke-dasharray:1.6 .8 .3 .8}
-.pl-malha circle{fill:var(--pl-rotFundo);stroke:var(--pl-rotLinha);stroke-width:.22}
-.pl-malha text{font-size:2.1px;text-anchor:middle;fill:var(--pl-tinta)}
-.pl-nomes text{font-size:2.8px;font-weight:700;text-anchor:middle;letter-spacing:.3px;fill:var(--pl-nomeSeg)}
-.pl-nomes text.exp{fill:var(--pl-nomeExp)}
-.pl-moldado polygon{fill:#a3abb5;stroke:var(--pl-tinta);stroke-width:.08}

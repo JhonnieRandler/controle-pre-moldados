@@ -97,68 +97,78 @@
   const caixaRecorte = (ext, temMalha) => { const mL = temMalha ? 16 : 8, mT = temMalha ? 22 : 12, mR = 8, mB = 14;
     return { x: ext.x0 - mL, y: ext.y0 - mT, w: Math.max(40, ext.x1 - ext.x0 + mL + mR), h: Math.max(30, ext.y1 - ext.y0 + mT + mB) }; };
   const NOMES_SEG = { "01A": "SEGMENTO 01A", "01B": "SEGMENTO 01B", "02": "SEGMENTO 02", "03": "SEGMENTO 03", "04": "EXPANSÃO DA LAJE (SEG. 04)" };
-  function renderPlanta() {
-    if (!PL) return;
-    const F = feitas(), segOk = (sg) => !filtro.seg || sg === filtro.seg;
+  // Paletas da planta: no Painel as cores vêm do tema (--pl-* em css/app.css); no Relatório (folha 16:9, PNG/PDF)
+  // a paleta é fixa e clara, porque a imagem não enxerga o tema. Estilo sempre inline: o PNG não lê o CSS da página.
+  const PAL_CLARO = { malha: "#9aa7bb", rotFundo: "#ffffff", rotLinha: "#55627a", tinta: "#2b3647", nomeSeg: "#0b1d51", nomeExp: "#7a5d22",
+    arr: "#fff0c2", cura: "#bfe3cc", naoIni: "#c5ccd6", fundo: "#7d8796" };
+  const PAL_TEMA = { ...Object.fromEntries(Object.keys(PAL_CLARO).map((k) => [k, `var(--pl-${k})`])), fundo: "var(--muted)" };
+  const MOLDADO = "#a3abb5";
+  // desenho da planta (peças, moldado no local, malha, nomes, cais e estacas) no recorte op.seg/op.fam;
+  // F: concretadas por segmento|tipo. Devolve o miolo do SVG e a extensão das peças, ou null se nada no recorte.
+  function desenhoPlanta(pal, F, op) {
+    const segOk = (sg) => !op.seg || sg === op.seg;
     // capitéis e vigas por baixo, lajes por cima (semitransparentes): juntas formam a laje pronta
-    const ps = PL.pecas.filter((p) => segOk(p.seg) && (!filtro.fam || famDe(p.tipo) === filtro.fam))
+    const ps = PL.pecas.filter((p) => segOk(p.seg) && (!op.fam || famDe(p.tipo) === op.fam))
       .sort((a, b) => FAMS.indexOf(famDe(a.tipo)) - FAMS.indexOf(famDe(b.tipo)));
     const ests = PL.estacas.filter((e) => segOk(e[0]));
     // extensão do recorte: as peças; segmento sem projeto emitido (03): as estacas
     const pts = ps.length ? ps.flatMap((p) => p.pts) : ests.map((e) => [e[3], e[4]]);
-    if (!pts.length) { $("#mapa-svg").innerHTML = '<div class="muted" style="height:clamp(340px,48vh,580px);display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:6px">Nada no recorte selecionado.</div>'; MP.recorte = null; return; }
+    if (!pts.length) return null;
     const ext = { x0: Math.min(...pts.map((q) => q[0])), x1: Math.max(...pts.map((q) => q[0])), y0: Math.min(...pts.map((q) => q[1])), y1: Math.max(...pts.map((q) => q[1])) };
-    const temMalha = $("#pl-malha").checked;
-    MP.recorte = caixaRecorte(ext, temMalha);
-    const est = $("#pl-estacas").checked ? ests.map((e) => `<circle cx="${e[3]}" cy="${e[4]}" r="${e[2] === "R" ? 0.2 : 0.35}"/>`).join("") : "";
-    const pol = ps.map((p) => {
-      const l = LINHAS.get(`${p.seg}|${p.tipo}`), c = Math.min(F[`${p.seg}|${p.tipo}`] || 0, l?.qtd || 0), n = l?.qtd || 0;
-      const cor = n && c >= n ? "var(--pl-cura)" : c ? "var(--pl-arr)" : COR_FAM[famDe(p.tipo)];
-      return `<polygon data-id="${p.id}"${famDe(p.tipo) === "Laje" ? ' fill-opacity=".72"' : ""} points="${p.pts.map((q) => q.join(",")).join(" ")}" fill="${cor}"><title>${p.id} · ${esc(p.fase)} · ${fmt(c)} de ${fmt(n)} ${esc(p.tipo)} concretadas no ${p.seg}</title></polygon>`;
-    }).join("");
+    const f = (n) => (+n).toFixed(2);
+    let o = "";
+    // cais e terminal existente (js/dados/fundo.js, o mesmo fundo da planta das estacas), UTM -> planta por matriz
+    const FC = window.FUNDO_CAIS;
+    if (FC && op.cais) {
+      const c = Math.cos(PL.ang), s = Math.sin(PL.ang), dx = FC.E0 - PL.origem[0], dy = FC.N0 - PL.origem[1];
+      const m = [c, s, s, -c, c * dx + s * dy, s * dx - c * dy].map((v) => +v.toFixed(6)).join(" ");
+      o += `<g transform="matrix(${m})" pointer-events="none"><path d="${FC.d}" style="fill:none;stroke:${pal.fundo}" stroke-width="0.6" opacity="0.45" vector-effect="non-scaling-stroke"/>${FC.pen ? `<path d="${FC.pen}" style="fill:none;stroke:${pal.fundo}" stroke-width="0.5" opacity="0.25" vector-effect="non-scaling-stroke"/>` : ""}</g>`;
+    }
+    // moldado no local; com um segmento escolhido, só dentro do retângulo dele
+    if (!op.fam) o += (op.seg ? `<clipPath id="${op.id}-rec"><rect x="${f(ext.x0)}" y="${f(ext.y0)}" width="${f(ext.x1 - ext.x0)}" height="${f(ext.y1 - ext.y0)}"/></clipPath>` : "")
+      + `<g pointer-events="none"${op.seg ? ` clip-path="url(#${op.id}-rec)"` : ""}>${(PL.moldado || []).map((r) => `<polygon points="${r.map((q) => q.join(",")).join(" ")}" style="fill:${MOLDADO};stroke:${pal.tinta}" stroke-width="0.08"/>`).join("")}</g>`;
+    if (op.estacas) o += `<g pointer-events="none">${ests.map((e) => `<circle cx="${e[3]}" cy="${e[4]}" r="${e[2] === "R" ? 0.2 : 0.35}" style="fill:${pal.naoIni}"/>`).join("")}</g>`;
+    o += `<g class="pl-pecas" style="stroke:${pal.tinta}" stroke-width="0.07">` + ps.map((p) => {
+      const l = LINHAS.get(`${p.seg}|${p.tipo}`), n = l?.qtd || 0, c = Math.min(F[`${p.seg}|${p.tipo}`] || 0, n);
+      const cor = n && c >= n ? pal.cura : c ? pal.arr : COR_FAM[famDe(p.tipo)];
+      return `<polygon data-id="${p.id}"${famDe(p.tipo) === "Laje" ? ' fill-opacity=".72"' : ""} points="${p.pts.map((q) => q.join(",")).join(" ")}" style="fill:${cor}"><title>${p.id} · ${esc(p.fase)} · ${fmt(c)} de ${fmt(n)} ${esc(p.tipo)} concretadas no ${p.seg}</title></polygon>`;
+    }).join("") + "</g>";
     // malha como na planta das estacas: cada eixo vai do topo do recorte até a última estaca dele (cada linha, da
     // esquerda até a última estaca dela); bolhas alinhadas numa faixa só (números no topo, letras à esquerda)
-    let malha = "";
-    if (temMalha) {
+    if (op.malha) {
       const ate = { n: new Map(), l: new Map() }, mais = (m, k, v) => m.set(k, Math.max(m.get(k) ?? -Infinity, v));
       for (const e of ests) { const m = /^(-?\d+)-([A-Z])(\d?)$/.exec(e[1]); if (!m) continue;
         mais(ate.l, m[2], e[3]); if (!m[3]) mais(ate.n, m[1], e[4]); }   // 0-C1 (01A) sai do cruzamento: não estica o eixo
-      const bolha = (x, y, t) => `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="1.9"/><text x="${x.toFixed(2)}" y="${(y + 0.75).toFixed(2)}">${esc(t)}</text>`;
+      const linha = (x1, y1, x2, y2) => `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" style="fill:none;stroke:${pal.malha}" stroke-width="0.18" stroke-dasharray="1.6 0.8 0.3 0.8"/>`;
+      const bolha = (x, y, t) => `<circle cx="${f(x)}" cy="${f(y)}" r="1.9" style="fill:${pal.rotFundo};stroke:${pal.rotLinha}" stroke-width="0.22"/><text x="${f(x)}" y="${f(y + 0.75)}" font-size="2.1" text-anchor="middle" style="fill:${pal.tinta}">${esc(t)}</text>`;
+      o += '<g pointer-events="none">';
       for (const [t, nome, x1, y1] of PL.eixos) {
         if (t === "n") { if (!ate.n.has(nome) && (x1 < ext.x0 - 1 || x1 > ext.x1 + 1)) continue;
-          const b1 = ate.n.has(nome) ? Math.max(ate.n.get(nome), ext.y0) : ext.y1;
-          malha += `<line x1="${x1}" y1="${(ext.y0 - 4.5).toFixed(2)}" x2="${x1}" y2="${(b1 + 3).toFixed(2)}"/>` + bolha(x1, ext.y0 - 6.9, nome); }
+          o += linha(x1, ext.y0 - 4.5, x1, (ate.n.has(nome) ? Math.max(ate.n.get(nome), ext.y0) : ext.y1) + 3) + bolha(x1, ext.y0 - 6.9, nome); }
         else { if (!ate.l.has(nome) || y1 < ext.y0 - 1 || y1 > ext.y1 + 1) continue;
-          malha += `<line x1="${(ext.x0 - 5.5).toFixed(2)}" y1="${y1}" x2="${(Math.min(ate.l.get(nome), ext.x1) + 3).toFixed(2)}" y2="${y1}"/>` + bolha(ext.x0 - 7.9, y1, nome); }
+          o += linha(ext.x0 - 5.5, y1, Math.min(ate.l.get(nome), ext.x1) + 3, y1) + bolha(ext.x0 - 7.9, y1, nome); }
       }
+      o += "</g>";
     }
     // nomes dos segmentos: em cima, no meio de cada um; a expansão (04), embaixo dela
-    const segs = [...new Set((ps.length ? ps.map((p) => p.seg) : ests.map((e) => e[0])))];
-    const nomes = segs.map((sg) => { const q = ps.length ? ps.filter((p) => p.seg === sg).flatMap((p) => p.pts) : ests.filter((e) => e[0] === sg).map((e) => [e[3], e[4]]);
+    const segs = [...new Set(ps.length ? ps.map((p) => p.seg) : ests.map((e) => e[0]))];
+    o += '<g pointer-events="none">' + segs.map((sg) => { const q = ps.length ? ps.filter((p) => p.seg === sg).flatMap((p) => p.pts) : ests.filter((e) => e[0] === sg).map((e) => [e[3], e[4]]);
       const x = (Math.min(...q.map((a) => a[0])) + Math.max(...q.map((a) => a[0]))) / 2, exp = sg === "04" && segs.length > 1;
-      const y = exp ? Math.max(...q.map((a) => a[1])) + 8 : ext.y0 - (temMalha ? 15.5 : 6);
-      return `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" class="${sg === "04" ? "exp" : ""}">${esc(NOMES_SEG[sg] || sg)}</text>`; }).join("");
-    // cais e terminal existente (js/dados/fundo.js, o mesmo fundo da planta das estacas), UTM -> planta por matriz
-    let cais = "";
-    const FC = window.FUNDO_CAIS;
-    if (FC && $("#pl-cais").checked) {
-      const c = Math.cos(PL.ang), s = Math.sin(PL.ang), dx = FC.E0 - PL.origem[0], dy = FC.N0 - PL.origem[1];
-      const m = [c, s, s, -c, c * dx + s * dy, s * dx - c * dy].map((v) => +v.toFixed(6)).join(" ");
-      cais = `<g transform="matrix(${m})" fill="none" stroke="var(--muted)" vector-effect="non-scaling-stroke" pointer-events="none">
-        <path d="${FC.d}" stroke-width="0.6" opacity="0.45" vector-effect="non-scaling-stroke"/>${FC.pen ? `<path d="${FC.pen}" stroke-width="0.5" opacity="0.25" vector-effect="non-scaling-stroke"/>` : ""}</g>`;
-    }
+      const y = exp ? Math.max(...q.map((a) => a[1])) + 8 : ext.y0 - (op.malha ? 15.5 : 6);
+      return `<text x="${f(x)}" y="${f(y)}" font-size="2.8" font-weight="700" text-anchor="middle" letter-spacing="0.3" style="fill:${sg === "04" ? pal.nomeExp : pal.nomeSeg}">${esc(NOMES_SEG[sg] || sg)}</text>`; }).join("") + "</g>";
+    return { o, ext, n: ps.length };
+  }
+  function renderPlanta() {
+    if (!PL) return;
+    const temMalha = $("#pl-malha").checked;
+    const d = desenhoPlanta(PAL_TEMA, feitas(), { id: "pl", seg: filtro.seg, fam: filtro.fam, malha: temMalha, cais: $("#pl-cais").checked, estacas: $("#pl-estacas").checked });
+    if (!d) { $("#mapa-svg").innerHTML = '<div class="muted" style="height:clamp(340px,48vh,580px);display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:6px">Nada no recorte selecionado.</div>'; MP.recorte = null; return; }
+    MP.recorte = caixaRecorte(d.ext, temMalha);
     const vb = MP.vb || MP.recorte;
-    $("#mapa-svg").innerHTML = `<svg id="planta" xmlns="${svgNS}" viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}" font-family="Segoe UI,Arial,sans-serif" preserveAspectRatio="xMidYMid meet">
-      ${cais}
-      <clipPath id="pl-rec"><rect x="${ext.x0}" y="${ext.y0}" width="${ext.x1 - ext.x0}" height="${ext.y1 - ext.y0}"/></clipPath>
-      <g class="pl-moldado" pointer-events="none"${filtro.seg ? ' clip-path="url(#pl-rec)"' : ""}>${filtro.fam ? "" : (PL.moldado || []).map((r) => `<polygon points="${r.map((q) => q.join(",")).join(" ")}"/>`).join("")}</g>
-      <g class="pl-est" fill="var(--pl-naoIni)" pointer-events="none">${est}</g>
-      <g class="pl-pecas" stroke="var(--pl-tinta)" stroke-width="0.07">${pol}</g>
-      <g class="pl-malha" pointer-events="none">${malha}</g>
-      <g class="pl-nomes" pointer-events="none">${nomes}</g></svg>`;
+    $("#mapa-svg").innerHTML = `<svg id="planta" xmlns="${svgNS}" viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}" font-family="Segoe UI,Arial,sans-serif" preserveAspectRatio="xMidYMid meet">${d.o}</svg>`;
     $("#pl-leg").innerHTML = `${filtro.fam ? "" : `<i style="background:${COR_FAM.Capitel}"></i>Capitel <i style="background:${COR_FAM.Viga}"></i>Viga <i style="background:${COR_FAM.Laje}"></i>Laje · `}`
-      + `${filtro.fam ? "" : `<i style="background:#a3abb5"></i>moldado no local · `}`
-      + `<i style="background:var(--pl-arr)"></i>tipo em concretagem <i style="background:var(--pl-cura)"></i>tipo todo concretado · ${fmt(ps.length)} peças desenhadas`
+      + `${filtro.fam ? "" : `<i style="background:${MOLDADO}"></i>moldado no local · `}`
+      + `<i style="background:var(--pl-arr)"></i>tipo em concretagem <i style="background:var(--pl-cura)"></i>tipo todo concretado · ${fmt(d.n)} peças desenhadas`
       + (Object.keys(PL.diferencas).length ? ` · desenho × tabela: ${Object.entries(PL.diferencas).map(([k, [a, b]]) => `${esc(k)} ${a}/${b}`).join(", ")}` : "");
     enquadrar(false);
     ligarGestos($("#planta"));
@@ -320,7 +330,129 @@
     $("#fonte").textContent = [`${fmt(tot)} peças nos arranjos emitidos`, `${Object.keys(itens).length} lançamentos`,
       ult ? `último em ${new Date(ult).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}` : "nenhuma peça concretada ainda"].join(" · ");
   }
-  function render() { renderFonte(); renderPainel(); renderPlanta(); preencherTipos(); atualizarResta(); renderLanc(); }
+  /* ---------- relatório: folha 16:9 com o recorte do Painel, como nos outros controles ---------- */
+  // Posição na data "até" do período: só conta o que foi lançado até essa data (como nas estacas e na dragagem).
+  const REL = { per: "7", de: null, ate: null };
+  const somaDias = (d, n) => { const x = new Date(d + "T12:00"); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+  function periodoRel() {
+    const hj = hoje(), seg = somaDias(hj, -((new Date(hj + "T12:00").getDay() + 6) % 7)), mes = hj.slice(0, 8) + "01";
+    const mesAnt = (() => { const d = new Date(mes + "T12:00"); d.setMonth(d.getMonth() - 1); return d.toISOString().slice(0, 10); })();
+    const pre = { "7": [somaDias(hj, -6), hj], sem: [seg, hj], semAnt: [somaDias(seg, -7), somaDias(seg, -1)], mes: [mes, hj], mesAnt: [mesAnt, somaDias(mes, -1)],
+      tudo: [Object.values(itens).map((i) => i.data).filter(Boolean).sort()[0] || hj, hj] };
+    let [a, b] = REL.per === "pers" ? [REL.de || somaDias(hj, -6), REL.ate || hj] : pre[REL.per] || pre["7"];
+    if (a > b) [a, b] = [b, a];
+    $("#rel-de").value = a; $("#rel-ate").value = b; $("#rel-per").value = REL.per;
+    return [a, b];
+  }
+  function renderRel() {
+    if ($("#rel").hidden) return;
+    const [pIni, pFim] = periodoRel(), ref = pFim < hoje() ? pFim : hoje();
+    const F = {}; for (const i of Object.values(itens)) if (i.data <= ref) F[`${i.seg}|${i.tipo}`] = (F[`${i.seg}|${i.tipo}`] || 0) + (+i.qtd || 0);
+    $("#rel-seg").innerHTML = [["", "Todos os segmentos"], ...SEGS.map((sg) => [sg, sg])].map(([v, n]) => `<option value="${v}">${n}</option>`).join("");
+    $("#rel-fam").innerHTML = [["", "Todas as peças"], ...FAMS.map((fa) => [fa, PLURAL[fa]])].map(([v, n]) => `<option value="${v}">${n}</option>`).join("");
+    $("#rel-seg").value = filtro.seg; $("#rel-fam").value = filtro.fam;
+    const noRec = (l) => (!filtro.seg || l.seg === filtro.seg) && (!filtro.fam || l.familia === filtro.fam);
+    const todas = [...LINHAS.values()], ls = todas.filter(noRec);
+    const c = (l) => Math.min(F[l.k] || 0, l.qtd);
+    const tot = (arr, g = () => 1) => arr.reduce((s, l) => s + l.qtd * g(l), 0), conc = (arr, g = () => 1) => arr.reduce((s, l) => s + c(l) * g(l), 0);
+    const peso = (l) => l.peso || 0, vol = (l) => l.volume || 0, pc = (a, b) => fmt(pct(a, b), 1) + "%";
+    const barra = (a, b, alta) => `<div class="rf-barra${alta ? " alta" : ""}"><i style="width:${Math.min(100, pct(a, b))}%"></i></div>`;
+    const recorte = [filtro.seg ? NOMES_SEG[filtro.seg].replace("EXPANSÃO DA LAJE (SEG. 04)", "Expansão (seg. 04)").replace("SEGMENTO", "Segmento") : "Toda a laje", filtro.fam ? PLURAL[filtro.fam] : "Todas as peças"].join(" · ");
+    // planta enquadrada num retângulo fixo (sem zoom), na paleta clara
+    const W = 980, H = 500, d = desenhoPlanta(PAL_CLARO, F, { id: "rf", seg: filtro.seg, fam: filtro.fam, malha: true, cais: $("#rel-fundo").checked, estacas: false });
+    let planta = "";
+    if (d) { let { x, y, w, h } = caixaRecorte(d.ext, true); const ar = W / H;
+      if (w / h < ar) { const nw = h * ar; x -= (nw - w) / 2; w = nw; } else { const nh = w / ar; y -= (nh - h) / 2; h = nh; }
+      planta = `<svg xmlns="${svgNS}" viewBox="${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}" width="${W}" height="${H}" font-family="Segoe UI,Arial,sans-serif">${d.o}</svg>`; }
+    // por segmento (com o filtro de família) e por família (com o filtro de segmento)
+    const segs = SEGS.filter((sg) => !filtro.seg || sg === filtro.seg).map((sg) => { const arr = todas.filter((l) => l.seg === sg && (!filtro.fam || l.familia === filtro.fam)), t = tot(arr), k = conc(arr);
+      return `<div class="rf-seg"><div class="rf-seg-n">${sg === "04" ? "Expansão (04)" : "Segmento " + sg}</div><div class="rf-seg-v">${t ? pc(k, t) : "—"}</div>${barra(k, t)}<div class="rf-seg-q">${t ? `${fmt(k)}/${fmt(t)} peças · ${fmt(conc(arr, peso))} t` : "projeto não emitido"}</div></div>`; }).join("");
+    const fams = FAMS.filter((fa) => !filtro.fam || fa === filtro.fam).map((fa) => { const arr = todas.filter((l) => l.familia === fa && (!filtro.seg || l.seg === filtro.seg)), t = tot(arr), k = conc(arr);
+      return t ? `<div class="rf-lin"><div class="rf-lin-t"><span><i class="rf-dot" style="background:${COR_FAM[fa]};border:1px solid #8a9bb4"></i>${PLURAL[fa]} <small>${fmt(k)}/${fmt(t)} peças</small></span><span><b>${pc(k, t)}</b> <small>${fmt(conc(arr, peso))} de ${fmt(tot(arr, peso))} t</small></span></div>${barra(k, t)}</div>` : ""; }).join("");
+    // tipos com mais peças por concretar no recorte
+    const faltam = ls.map((l) => [l, l.qtd - c(l)]).filter(([, f]) => f > 0).sort((a, b) => b[1] - a[1] || ordemLinha(a[0], b[0])).slice(0, 4);
+    // produção no período
+    const chaves = new Set(ls.map((l) => l.k)), per = Object.values(itens).filter((i) => i.data >= pIni && i.data <= pFim && chaves.has(`${i.seg}|${i.tipo}`));
+    const nP = per.reduce((s, i) => s + (+i.qtd || 0), 0), tP = per.reduce((s, i) => s + (+i.qtd || 0) * (P.tipos[i.tipo]?.peso || 0), 0);
+    const vP = per.reduce((s, i) => s + (+i.qtd || 0) * (P.tipos[i.tipo]?.volume || 0), 0), dP = new Set(per.map((i) => i.data)).size;
+    const nomePer = { "7": "Últimos 7 dias", sem: "Semana atual", semAnt: "Semana anterior", mes: "Mês atual", mesAnt: "Mês anterior", tudo: "Desde o início" }[REL.per] || "Produção no período";
+    const semPeso = Object.entries(P.tipos).filter(([, t]) => t.peso == null).map(([k]) => k);
+    const tt = tot(ls), kk = conc(ls);
+    $("#rel-folha").innerHTML = `
+      <div class="rf-cab">
+        <div><h1>Fabricação de pré-moldados</h1><p>Laje estaqueada · Terminal de contêineres</p></div>
+        <div class="rf-cab-d"><span>Posição em</span><b>${dataBR(ref)}</b></div>
+      </div>
+      <div class="rf-faixa"></div>
+      <div class="rf-corpo">
+        <div class="rf-esq">
+          <div class="rf-card rf-planta"><div class="rf-card-t"><h3>Planta dos pré-moldados</h3><span class="rf-chip">${esc(recorte)}</span></div>
+            ${planta || '<div class="rf-vazio">Nada no recorte</div>'}
+            <div class="rf-leg">${filtro.fam ? "" : FAMS.map((fa) => `<span><i class="q" style="background:${COR_FAM[fa]};border:1px solid #8a9bb4"></i>${fa}</span>`).join("") + `<span><i class="q" style="background:${MOLDADO};border:1px solid #8a9bb4"></i>Moldado no local</span>`}
+              <span><i class="q" style="background:${PAL_CLARO.arr};border:1px solid #8a9bb4"></i>Tipo em concretagem</span><span><i class="q" style="background:${PAL_CLARO.cura};border:1px solid #8a9bb4"></i>Tipo todo concretado</span></div>
+          </div>
+          <div class="rf-segs">${segs}</div>
+        </div>
+        <div class="rf-dir">
+          <div class="rf-card rf-hero">
+            <h3>Peças concretadas</h3>
+            <div class="rf-hero-l"><div class="rf-big">${pc(kk, tt)}</div></div>
+            ${barra(kk, tt, true)}
+            <div class="rf-kpis mini" style="margin-top:12px"><div><b>${fmt(kk)} <small>/ ${fmt(tt)}</small></b><span>peças</span></div>
+              <div><b>${fmt(conc(ls, peso))} <small>t</small></b><span>${pc(conc(ls, peso), tot(ls, peso))} de ${fmt(tot(ls, peso))} t</span></div>
+              <div><b>${fmt(conc(ls, vol))} <small>m³</small></b><span>${pc(conc(ls, vol), tot(ls, vol))} de ${fmt(tot(ls, vol))} m³</span></div></div>
+          </div>
+          <div class="rf-card"><h3>Por família</h3>${fams || '<p class="rf-vazio">—</p>'}</div>
+          <div class="rf-card"><h3>Mais peças por concretar</h3>${faltam.length ? faltam.map(([l, f]) => `<div class="rf-lin"><div class="rf-lin-t"><span>${esc(l.tipo)} <small>${l.seg} · ${esc(l.familia)}</small></span><span><b>${fmt(f)}</b> <small>de ${fmt(l.qtd)}</small></span></div></div>`).join("") : '<p class="rf-vazio">Tudo concretado</p>'}</div>
+          <div class="rf-card rf-sem"><h3>${esc(nomePer)} <small>${dataBR(pIni)} a ${dataBR(pFim)}</small></h3>
+            <div class="rf-kpis mini q4 prod"><div><b>${fmt(nP)}</b><span>peças concretadas</span></div><div><b>${fmt(tP, tP < 100 ? 1 : 0)} t</b><span>de peças</span></div>
+              <div><b>${fmt(vP, vP < 100 ? 1 : 0)} m³</b><span>de concreto</span></div><div><b>${dP}</b><span>dias c/ produção</span></div></div>
+            <div class="rf-kpis mini prod q3"><div class="pt"><b>${dP ? fmt(nP / dP, 1) : "–"}</b><span>peças por dia</span></div>
+              <div class="pt"><b>${dP ? fmt(tP / dP, 1) + " t" : "–"}</b><span>por dia</span></div><div class="pt"><b>${dP ? fmt(vP / dP, 1) + " m³" : "–"}</b><span>por dia</span></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="rf-rod">Fabricação contada por tipo de peça e segmento, conforme os lançamentos até a data da posição; a cor da planta é o andamento do tipo no segmento. Quantidades dos desenhos de arranjo; peso e volume dos desenhos de forma${semPeso.length ? ` (sem desenho de forma, fora da soma: ${esc(semPeso.join(", "))})` : ""}. Gerado em ${dataBR(hoje())} às ${new Date().toTimeString().slice(0, 5)}.</div>`;
+    const D = $("#rel-folha .rf-dir"); if (D && D.scrollHeight > D.clientHeight + 1) D.classList.add("aperta");
+    escalarRel();
+  }
+  function escalarRel() {
+    const palco = $("#rel-palco"), fo = $("#rel-folha"); if ($("#rel").hidden) return;
+    fo.style.transform = `translate(-50%, -50%) scale(${Math.max(0.2, Math.min((palco.clientWidth - 24) / 1600, (palco.clientHeight - 24) / 900))})`;
+  }
+  const abrirRel = () => { $("#rel").hidden = false; document.body.style.overflow = "hidden"; renderRel(); };
+  const fecharRel = () => { $("#rel").hidden = true; document.body.style.overflow = ""; };
+  $("#b-relatorio").onclick = abrirRel;
+  $("#rel-fechar").onclick = fecharRel;
+  $("#rel-imprimir").onclick = () => window.print();
+  window.addEventListener("resize", escalarRel);
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !$("#rel").hidden) fecharRel(); });
+  // filtros do relatório = filtros do painel (mudar um muda o outro)
+  $("#rel-seg").onchange = (ev) => { filtro.seg = ev.target.value; render(); };
+  $("#rel-fam").onchange = (ev) => { filtro.fam = ev.target.value; render(); };
+  $("#rel-fundo").onchange = renderRel;
+  $("#rel-per").onchange = (ev) => { REL.per = ev.target.value; renderRel(); };
+  ["#rel-de", "#rel-ate"].forEach((s) => $(s).addEventListener("change", () => { REL.per = "pers"; REL.de = $("#rel-de").value; REL.ate = $("#rel-ate").value; renderRel(); }));
+  // imagem PNG da folha (html2canvas, baixado na primeira vez)
+  const carregarScript = (src) => new Promise((ok, erro) => { if ([...document.scripts].some((s) => s.src === src)) return ok();
+    const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = erro; document.head.appendChild(s); });
+  $("#rel-png").onclick = async () => {
+    const b = $("#rel-png"); b.disabled = true; b.textContent = "Gerando…";
+    try {
+      if (typeof html2canvas === "undefined") await carregarScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+      const cl = $("#rel-folha").cloneNode(true); cl.removeAttribute("id");
+      cl.style.cssText = "position:fixed;left:0;top:0;transform:none;z-index:-1;box-shadow:none";
+      document.body.appendChild(cl);
+      const canvas = await html2canvas(cl, { scale: 2, backgroundColor: "#f5f7fa", logging: false });
+      cl.remove();
+      canvas.toBlob((bl) => { const a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = `relatorio_premoldados_${hoje()}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, "image/png");
+    } catch (err) { alert("Não foi possível gerar a imagem (é preciso internet na primeira vez). Use Imprimir / PDF ou uma captura de tela."); }
+    b.disabled = false; b.textContent = "Baixar imagem (PNG)";
+  };
+  // abrir direto no modo relatório: .../premoldados/#relatorio
+  setTimeout(() => { if (location.hash === "#relatorio") abrirRel(); }, 0);
+
+  function render() { renderFonte(); renderPainel(); renderPlanta(); preencherTipos(); atualizarResta(); renderLanc(); renderRel(); }
   window.aoAtualizar = (novo) => { itens = novo; render(); if (aba === "hist") renderHist(); };
   render();
 })();
