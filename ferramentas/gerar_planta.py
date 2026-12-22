@@ -28,6 +28,7 @@ ODA = glob.glob(r"C:/Program Files/ODA/ODAFileConverter*/ODAFileConverter.exe")
 CADASTRO = os.path.join(AQUI, "..", "..", "estacas", "js", "dados", "cadastro.js")
 PECAS = os.path.join(AQUI, "..", "js", "dados", "pecas.js")
 SAIDA = os.path.join(AQUI, "..", "js", "dados", "planta.js")
+FUNDO = os.path.join(AQUI, "..", "js", "dados", "fundo.js")
 ARRANJOS = {"00015": ("01A", "1ª fase"), "00016": ("01A", "2ª fase"), "00017": ("01A", "3ª fase"),
             "00018": ("01B", "1ª fase"), "00019": ("01B", "2ª fase"), "00020": ("02", "1ª fase"), "00021": ("02", "2ª fase"),
             "00022": ("03", "1ª fase"), "00023": ("03", "2ª fase"),
@@ -230,6 +231,29 @@ def pecas_do_desenho(arq, seg, fase, EST, rotulo):
     return out
 
 
+def cais_existente(loc, laje):
+    src = open(FUNDO, encoding="utf-8").read()
+    E0, N0 = (float(re.search(k + r":\s*([\d.]+)", src)[1]) for k in ("E0", "N0"))
+    ls, cur = [], None
+    for c, x, y in re.findall(r"([Ml])\s*(-?[\d.]+)[ ,]?(-?[\d.]+)", re.search(r'd:\s*"([^"]+)"', src)[1]):
+        x, y = float(x), float(y)
+        if c == "M": cur = (x, y); continue
+        n = (cur[0] + x, cur[1] + y)
+        if n != cur: ls.append(LineString([loc(E0 + cur[0], N0 + cur[1]), loc(E0 + n[0], N0 + n[1])]))
+        cur = n
+    faces = list(polygonize(unary_union(ls)))
+    ligadas = unary_union([g.buffer(0.03) for g in faces]).buffer(-0.03)
+    # ponto no meio do cais existente, à frente do 01B (v negativo = lado do mar no sistema da planta)
+    cais = next((g for g in getattr(ligadas, "geoms", [ligadas]) if g.contains(Point(100, -20))), None)
+    if cais is None: print("  cais existente não encontrado no fundo"); return []
+    sel = [g for g in faces if cais.contains(g.representative_point()) and not laje.contains(g.representative_point())
+           and g.centroid.y < 8 and g.area > 0.5]
+    x = unary_union([g.buffer(0.03) for g in sel]).buffer(-0.03).difference(laje)
+    x = [g.simplify(0.05) for g in getattr(x, "geoms", [x]) if g.area > 20]
+    print(f"  cais existente: {len(x)} área(s), {sum(g.area for g in x):.0f} m²")
+    return [[[round(a, 2), round(b, 2)] for a, b in list(g.exterior.coords)[:-1]] for g in x]
+
+
 ERROS = {}   # erro máximo do amarre por segmento (m)
 EIXOS_DESENHO = []   # [seg, eixo, [2 pontos UTM]]
 
@@ -316,6 +340,10 @@ def main():
     moldado = [Polygon(g.exterior).simplify(0.05) for g in getattr(moldado, "geoms", [moldado]) if g.area > 5]
     contorno = [[[round(x, 2), round(y, 2)] for x, y in list(g.exterior.coords)[:-1]] for g in moldado]
 
+    # cais existente preenchido: no fundo (js/dados/fundo.js) ele é só linha e, vazio, parece um vão entre ele e a laje.
+    # As faces fechadas pelas linhas do fundo ligadas ao cais (as que contêm um ponto no meio dele), fora da laje
+    existente = cais_existente(loc, unary_union([uni] + moldado))
+
     # conferência com a tabela do arranjo
     tabela = json.loads(open(PECAS, encoding="utf-8").read().split("window.PECAS = ", 1)[1].rstrip().rstrip(";"))
     esperado = collections.Counter()
@@ -346,7 +374,7 @@ def main():
     for nome, pts in lets.items():
         a = np.array(pts); v = float(np.median(a[:, 1]))
         eixos.append(["l", nome, round(umin, 2), round(v, 2), round(umax, 2), round(v, 2)])
-    dados = {"origem": [E0, N0], "ang": th, "estacas": est, "eixos": eixos, "moldado": contorno, "pecas": pecas, "diferencas": dif, "erro_amarre": {k: round(v, 2) for k, v in ERROS.items()}}
+    dados = {"origem": [E0, N0], "ang": th, "estacas": est, "eixos": eixos, "moldado": contorno, "existente": existente, "pecas": pecas, "diferencas": dif, "erro_amarre": {k: round(v, 2) for k, v in ERROS.items()}}
     with open(SAIDA, "w", encoding="utf-8") as fh:
         fh.write("/* Gerado por ferramentas/gerar_planta.py a partir dos DWGs de arranjo. Não edite à mão.\n"
                  "   pts em metros no sistema da planta: u = (E-E0)cos(ang) + (N-N0)sin(ang); v = (E-E0)sin(ang) - (N-N0)cos(ang)  (o mesmo sistema da planta das estacas) */\n")
