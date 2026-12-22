@@ -51,12 +51,8 @@ async function iniciar() {
   const autor = { email: ses.email, nome: ses.nome || ses.nomeGoogle || null };
   // PM.gravar é o único caminho de gravação do app (nos testes, troque por uma função que não grava)
   window.PM = { E, edicao, verCron, lanca, autor, gravar: (id, novo, antes, op) => E.gravar(id, novo, antes, autor, op) };
-  const itens = await new Promise((ok) => {
-    let primeiro = true;
-    E.ouvirConcretagem((it) => { if (primeiro) { primeiro = false; ok(it); } else window.aoAtualizar?.(it); },
-      (e) => { console.warn("Firebase:", e.code || e); if (primeiro) { primeiro = false; ok({}); } });
-  });
-  window.PM.itens = itens;
+  // sem a resposta do servidor a página não abre: zero lançamentos e "não consegui ler" não podem parecer a mesma coisa
+  await new Promise((ok, falha) => E.ouvirConcretagem((it) => { window.PM.itens = it; ok(); window.aoAtualizar?.(it); }, falha));
   // montagens e estacas arrasadas: chegam depois, sem segurar a abertura da página
   window.PM.montagens = {}; window.PM.arrasadas = new Map();
   const falhou = (o) => (e) => console.warn(`Firebase (${o}):`, e.code || e);

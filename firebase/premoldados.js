@@ -11,10 +11,10 @@
    O cadastro das peças (tipos e quantidades) vem dos desenhos de arranjo, em js/dados/pecas.js — não fica no banco.
    Das estacas só LÊ os apontamentos públicos (controles/estacas/apontamentos), para saber quais já foram arrasadas.
    Este módulo não grava nada em controles/estacas. */
-import { db } from "./firebase-init.js";
-import { refColecao, refDoc } from "./controles.js";
+import { refColecao, refDoc, ouvir, transacao } from "./controles.js";
+import { recusa } from "../js/saldo.js";
 import {
-  onSnapshot, writeBatch, FieldPath, deleteField, serverTimestamp, doc, getDocs, query, orderBy, limit,
+  deleteField, serverTimestamp, doc, getDocs, query, orderBy, limit,
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 export const ID = "premoldados";
@@ -22,15 +22,15 @@ const refConc = (qual = "concretagem") => refDoc(ID, "fabricacao", qual);
 
 /** Ouve os lançamentos de concretagem: cb(itens) agora e a cada mudança. Devolve a função que para. */
 export const ouvirConcretagem = (cb, erro) =>
-  onSnapshot(refConc(), (d) => cb(d.exists() ? d.data().itens || {} : {}), erro);
+  ouvir(refConc(), (d) => cb(d.exists() ? d.data().itens || {} : {}), erro);
 
 /** Ouve as montagens: cb(itens) agora e a cada mudança. */
 export const ouvirMontagem = (cb, erro) =>
-  onSnapshot(refConc("montagem"), (d) => cb(d.exists() ? d.data().itens || {} : {}), erro);
+  ouvir(refConc("montagem"), (d) => cb(d.exists() ? d.data().itens || {} : {}), erro);
 
 /** Estacas arrasadas (etapa MA concluída), lidas dos apontamentos públicos do controle de estacas: cb(Map id -> data). */
 export const ouvirArrasadas = (cb, erro) =>
-  onSnapshot(refColecao("estacas", "apontamentos"), (s) => {
+  ouvir(refColecao("estacas", "apontamentos"), (s) => {
     const m = new Map();
     for (const d of s.docs) for (const a of Object.values(d.data().itens || {}))
       if (a.etapa === "MA" && a.concluida && a.data && !(m.get(a.estacaId) <= a.data)) m.set(a.estacaId, a.data);
@@ -44,16 +44,24 @@ export async function historico(n = 300) {
 }
 
 /** Grava (lancamento) ou apaga (lancamento = null) o item id de "concretagem" ou "montagem", com a linha do histórico
-    na mesma operação (motivo: por que excluiu). */
-export async function gravar(id, lancamento, antes, autor = {}, { qual = "concretagem", motivo = null } = {}) {
-  const b = writeBatch(db), ref = refConc(qual);
-  b.set(ref, { atualizado_em: serverTimestamp() }, { merge: true });
-  b.update(ref, new FieldPath("itens", id), lancamento ?? deleteField());
+    na mesma operação (motivo: por que excluiu). Relê os lançamentos no servidor antes de gravar e recusa se outra
+    pessoa mudou algo que torne este inválido. projeto = quantidade do tipo no segmento. */
+export async function gravar(id, lancamento, antes, autor = {}, { qual = "concretagem", motivo = null, projeto } = {}) {
   const js = (x) => (x == null ? null : JSON.stringify(x)), alvo = (lancamento || antes);
-  b.set(doc(refColecao(ID, "historico")), {
+  return transacao(async (tx) => {
+  const agora = {};
+  for (const q of ["concretagem", "montagem"]) agora[q] = (await tx.get(refConc(q))).data()?.itens || {};
+  const atual = agora[qual][id];
+  if (lancamento && atual) throw new Error(`já lançado por ${atual.porNome || atual.por || "outra pessoa"}`);
+  if (!lancamento && !atual) throw new Error("outra pessoa já excluiu este lançamento");
+  const novos = { ...agora[qual] }; if (lancamento) novos[id] = lancamento; else delete novos[id];
+  const nao = recusa(agora, { ...agora, [qual]: novos }, `${alvo.seg}|${alvo.tipo}`, projeto);
+  if (nao) throw new Error(nao);
+  tx.set(refConc(qual), { itens: { [id]: lancamento ?? deleteField() }, atualizado_em: serverTimestamp() }, { merge: true });
+  tx.set(doc(refColecao(ID, "historico")), {
     em: serverTimestamp(), por: autor.email || null, porNome: autor.nome || null, tipo: qual,
     acao: !antes ? "criar" : !lancamento ? "excluir" : "alterar", alvo: alvo ? `${alvo.seg}|${alvo.tipo}` : null, item: id,
     antes: js(antes), depois: js(lancamento), ...(motivo ? { motivo } : {}),
   });
-  await b.commit();
+  });
 }

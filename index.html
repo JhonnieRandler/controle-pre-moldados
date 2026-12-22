@@ -9,13 +9,14 @@
 <link rel="icon" type="image/svg+xml" href="img/logo.svg">
 <!-- versão dos arquivos: ao publicar uma alteração, troque o número em todos os lugares desta página -->
 <script type="importmap">{"imports":{
-  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.23h",
-  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.23h",
-  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.23h",
-  "./firebase/premoldados.js":"./firebase/premoldados.js?v=2026.12.23h"}}</script>
+  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.23i",
+  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.23i",
+  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.23i",
+  "./js/saldo.js":"./js/saldo.js?v=2026.12.23i",
+  "./firebase/premoldados.js":"./firebase/premoldados.js?v=2026.12.23i"}}</script>
 <!-- tema salvo (mesma chave dos outros controles) -->
 <script>try { const t = localStorage.getItem("dragagem.tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="css/app.css?v=2026.12.23h">
+<link rel="stylesheet" href="css/app.css?v=2026.12.23i">
 <style>
   /* só deste controle */
   body:not([data-lanca-pm="1"]) .so-lanca{display:none !important}
@@ -33,7 +34,7 @@
      Dados: Firebase, controles/premoldados. Cadastro das peças: js/dados/pecas.js (gerado dos desenhos de arranjo). -->
 <body>
 <div id="carregando" class="carregando"></div>
-<script src="js/esqueleto.js?v=2026.12.23h"></script>
+<script src="js/esqueleto.js?v=2026.12.23i"></script>
 <!-- vista explodida da peça (o mesmo three.js da vista das estacas) -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -141,6 +142,6 @@
   <div class="dlg-h"><h3 id="dlg-t"></h3><button class="btn sec sm" id="dlg-x">Fechar</button></div>
   <div class="dlg-b" id="dlg-b"></div>
 </dialog>
-<script type="module" src="js/iniciar.js?v=2026.12.23h"></script>
+<script type="module" src="js/iniciar.js?v=2026.12.23i"></script>
 </body>
 </html>

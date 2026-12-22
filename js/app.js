@@ -10,7 +10,8 @@
   const fmt = (n, d = 0) => (n == null || isNaN(n) ? "—" : n.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d }));
   const pct = (a, b) => (b ? (100 * a) / b : 0);
   const hoje = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
-  const dataBR = (s) => (s ? s.split("-").reverse().join("/") : "");
+  // vai para innerHTML: o texto vem do banco e é tratado aqui
+  const dataBR = (s) => (s ? esc(String(s).split("-").reverse().join("/")) : "");
   const dias = (s) => Math.round((new Date(hoje()) - new Date(s)) / 864e5);
   const toast = (msg) => { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600); };
   const FAMS = ["Capitel", "Viga", "Laje"], PLURAL = { Capitel: "Capitéis", Viga: "Vigas", Laje: "Pré-lajes" }, NOME_FAM = { Capitel: "Capitel", Viga: "Viga", Laje: "Pré-laje" };
@@ -519,8 +520,8 @@
     if (f.data.value > hoje()) return toast("A data não pode ser futura.");
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const novo = { id, seg: f.seg.value, tipo: f.tipo.value, qtd, data: f.data.value, por: SES.email || null, porNome: PM.autor.nome || null, criadoEm: new Date().toISOString() };
-    const b = f.querySelector("button"); b.disabled = true;
-    try { await PM.gravar(id, novo, null); itens = { ...itens, [id]: novo }; f.qtd.value = ""; toast(`Lançado: ${qtd} × ${novo.tipo} (${novo.seg}).`); render(); }
+    const b = f.querySelector('[type="submit"]'); b.disabled = true;
+    try { await PM.gravar(id, novo, null, { projeto: LINHAS.get(`${novo.seg}|${novo.tipo}`)?.qtd }); itens = { ...itens, [id]: novo }; f.qtd.value = ""; toast(`Lançado: ${qtd} × ${novo.tipo} (${novo.seg}).`); render(); }
     catch (e) { console.error(e); toast(e.code === "permission-denied" ? "Sem permissão para lançar pré-moldados." : "Não gravou: " + (e.message || e)); }
     finally { b.disabled = false; }
   };
@@ -558,7 +559,7 @@
     const t = $("#t-hist"); t.innerHTML = `<tbody><tr><td class="muted">Carregando…</td></tr></tbody>`;
     try {
       const h = await PM.E.historico();
-      const desc = (j) => { if (!j) return "—"; try { const x = JSON.parse(j); return x.qtd != null ? `${x.qtd} × ${esc(x.tipo)} · ${esc(x.seg)} · ${dataBR(x.data)}` : `${esc(x.id)} · ${dataBR(x.data)}`; } catch (e) { return "—"; } };
+      const desc = (j) => { if (!j) return "—"; try { const x = JSON.parse(j); return x.qtd != null ? `${esc(x.qtd)} × ${esc(x.tipo)} · ${esc(x.seg)} · ${dataBR(x.data)}` : `${esc(x.id)} · ${dataBR(x.data)}`; } catch (e) { return "—"; } };
       t.innerHTML = `<thead><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Antes</th><th>Depois</th><th>Motivo</th></tr></thead><tbody>`
         + (h.length ? h.map((l) => `<tr><td>${l.em ? l.em.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : ""}</td><td>${esc(l.porNome || l.por || "—")}</td>
           <td><span class="pill ${l.acao === "excluir" ? "bad" : l.acao === "criar" ? "ok" : "run"}">${esc(l.acao)}${l.tipo === "montagem" ? " montagem" : ""}</span></td><td>${desc(l.antes)}</td><td>${desc(l.depois)}</td><td>${esc(l.motivo || "")}</td></tr>`).join("")
