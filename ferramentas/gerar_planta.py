@@ -248,7 +248,10 @@ def cais_existente(loc, laje):
     if cais is None: print("  cais existente não encontrado no fundo"); return []
     sel = [g for g in faces if cais.contains(g.representative_point()) and not laje.contains(g.representative_point())
            and g.centroid.y < 8 and g.area > 0.5]
-    x = unary_union([g.buffer(0.03) for g in sel]).buffer(-0.03).difference(laje)
+    x = unary_union([g.buffer(0.03) for g in sel]).buffer(-0.03)
+    # o fundo é do projeto básico: a borda da laje nele fica até 0,6 m antes das peças do executivo, que encostam
+    # no cais existente ("ESTRUTURA EXISTENTE" colada na borda dos arranjos); estica o cais até as peças
+    x = x.union(x.buffer(0.8, join_style=2).intersection(cais)).difference(laje)
     x = [g.simplify(0.05) for g in getattr(x, "geoms", [x]) if g.area > 20]
     print(f"  cais existente: {len(x)} área(s), {sum(g.area for g in x):.0f} m²")
     return [[[round(a, 2), round(b, 2)] for a, b in list(g.exterior.coords)[:-1]] for g in x]

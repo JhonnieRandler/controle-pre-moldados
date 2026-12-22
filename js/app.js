@@ -100,7 +100,7 @@
   // Paletas da planta: no Painel as cores vêm do tema (--pl-* em css/app.css); no Relatório (folha 16:9, PNG/PDF)
   // a paleta é fixa e clara, porque a imagem não enxerga o tema. Estilo sempre inline: o PNG não lê o CSS da página.
   const PAL_CLARO = { malha: "#9aa7bb", rotFundo: "#ffffff", rotLinha: "#55627a", tinta: "#2b3647", nomeSeg: "#0b1d51", nomeExp: "#7a5d22",
-    arr: "#fff0c2", cura: "#bfe3cc", naoIni: "#c5ccd6", fundo: "#7d8796" };
+    arr: "#fff0c2", cura: "#bfe3cc", naoIni: "#c5ccd6", fundo: "#7d8796", bloco: "#3b7dd8", blocoTxt: "#2c5fa8" };
   const PAL_TEMA = { ...Object.fromEntries(Object.keys(PAL_CLARO).map((k) => [k, `var(--pl-${k})`])), fundo: "var(--muted)" };
   const MOLDADO = "#a3abb5";
   // desenho da planta (peças, moldado no local, malha, nomes, cais e estacas) no recorte op.seg/op.fam;
@@ -130,6 +130,21 @@
     if (!op.fam) o += (op.seg ? `<clipPath id="${op.id}-rec"><rect x="${f(ext.x0)}" y="${f(ext.y0)}" width="${f(ext.x1 - ext.x0)}" height="${f(ext.y1 - ext.y0)}"/></clipPath>` : "")
       + `<g pointer-events="none"${op.seg ? ` clip-path="url(#${op.id}-rec)"` : ""}>${(PL.moldado || []).map((r) => `<polygon points="${r.map((q) => q.join(",")).join(" ")}" style="fill:${MOLDADO};stroke:${pal.tinta}" stroke-width="0.08"/>`).join("")}</g>`;
     if (op.estacas) o += `<g pointer-events="none">${ests.map((e) => `<circle cx="${e[3]}" cy="${e[4]}" r="${e[2] === "R" ? 0.2 : 0.35}" style="fill:${pal.naoIni}"/>`).join("")}</g>`;
+    // blocos das estacas raiz (B1 a B9, DWG-00046): o mesmo desenho da planta das estacas, paralelogramo com topo e
+    // base na direção das linhas da malha e laterais na diagonal das estacas, 1 m além delas
+    if (op.estacas) {
+      const bl = {};
+      for (const e of ests) if (e[2] === "R") (bl[`${e[0]}|${e[1].split("-")[0]}`] ||= []).push({ a: e[3], b: e[4] });
+      o += '<g pointer-events="none">' + Object.entries(bl).map(([kb, pts]) => {
+        const n = pts.length, ma = pts.reduce((t, q) => t + q.a, 0) / n, mb = pts.reduce((t, q) => t + q.b, 0) / n,
+          sbb = pts.reduce((t, q) => t + (q.b - mb) ** 2, 0), k = sbb ? pts.reduce((t, q) => t + (q.b - mb) * (q.a - ma), 0) / sbb : 0,
+          u = pts.map((q) => q.a - k * q.b), u0 = Math.min(...u) - 1, u1 = Math.max(...u) + 1,
+          y0 = Math.min(...pts.map((q) => q.b)) - 1, y1 = Math.max(...pts.map((q) => q.b)) + 1, ym = (y0 + y1) / 2;
+        const cantos = [[u0 + k * y0, y0], [u1 + k * y0, y0], [u1 + k * y1, y1], [u0 + k * y1, y1]];
+        return `<polygon points="${cantos.map((q) => q.map(f).join(",")).join(" ")}" stroke-linejoin="round" style="fill:none;stroke:${pal.bloco}" stroke-width="0.2" stroke-dasharray="0.6 0.4"/>`
+          + `<text x="${f(u1 + k * ym + 0.6)}" y="${f(ym)}" font-size="1.5" font-weight="700" dominant-baseline="middle" style="fill:${pal.blocoTxt}">${esc(kb.split("|")[1])}</text>`;
+      }).join("") + "</g>";
+    }
     o += `<g class="pl-pecas" style="stroke:${pal.tinta}" stroke-width="0.07">` + ps.map((p) => {
       const l = LINHAS.get(`${p.seg}|${p.tipo}`), n = l?.qtd || 0, c = Math.min(F[`${p.seg}|${p.tipo}`] || 0, n);
       const cor = n && c >= n ? pal.cura : c ? pal.arr : COR_FAM[famDe(p.tipo)];
