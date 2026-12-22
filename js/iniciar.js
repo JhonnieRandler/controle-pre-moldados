@@ -43,7 +43,7 @@ async function iniciar() {
   document.body.dataset.lancaPm = lanca ? "1" : "";
   window.SESSAO = ses;
 
-  aviso("Carregando dados do Firebase…");
+  aviso("Carregando dados…");
   const E = await import("../firebase/premoldados.js");
   await script(comV("js/dados/pecas.js"));
   await script(comV("js/dados/planta.js"));
