@@ -36,7 +36,8 @@ ARRANJOS = {"00015": ("01A", "1ª fase"), "00016": ("01A", "2ª fase"), "00017":
 # segmento 03 sem executivo emitido: as peças vêm dos arranjos do projeto BÁSICO (outra tipologia: PM-U, PM-LAJE...)
 PASTA_BSC = os.path.join(PASTA, "..", "..", "..", "01. PROJETOS BÁSICOS", "01. CIVIL", "02. SUPERESTRUTURA")
 BASICO_03 = {"ARJ-00008": "1ª etapa (básico)", "ARJ-00009": "2ª etapa (básico)", "ARJ-00010": "3ª etapa (básico)"}
-PASTA_LD = os.path.join(PASTA, "..", "..", "..", "04. LD - LISTA DE DOCUMENTOS")   # situação de cada desenho
+# situação de cada desenho: controle de projetos da engenharia (emissão do consórcio, análise Wosniak e Planave)
+PASTA_CTRL = os.path.join(PASTA, "..", "..", "..", "06. CONTROLES", "02. CONTROLE DE DOCUMENTOS")
 RAIO = 5000          # mm: rótulo fora da peça
 GAP_VISTA = 30000    # mm: separação entre vistas da mesma folha
 
@@ -107,18 +108,23 @@ def pecas_basico_03(arqs, EST):
     return pecas
 
 
-def situacao_ld():
-    """número do desenho -> (situação, última revisão) na Lista de Documentos mais recente (LDP .xlsx)"""
+def situacao_controle():
+    """número do desenho -> {situacao, rev, wos, pln, data} pelo CONTROLE DE PROJETOS EXE mais recente (aba RESUMO).
+    situacao: LIBERADO (Planave liberou para construção), SEM OBJEÇÕES (revisão final sem objeções, falta a emissão
+    para construção), REJEITADO (Planave rejeitou ou Wosniak não aprovou), EM ANÁLISE (emitido, sem retorno), PENDENTE"""
     import openpyxl
-    l = glob.glob(os.path.join(PASTA_LD, "*.xlsx"))
+    l = glob.glob(os.path.join(PASTA_CTRL, "CONTROLE DE PROJETOS EXE*.xlsx"))
     if not l: return {}
-    ws = openpyxl.load_workbook(max(l, key=os.path.getmtime), read_only=True, data_only=True).worksheets[0]
-    rows = list(ws.iter_rows(values_only=True)); h = next(i for i, r in enumerate(rows) if "NUMERAÇÃO DO PROJETO" in r)
-    c = {k: rows[h].index(k) for k in ("NUMERAÇÃO DO PROJETO", "STATUS EMISSÃO PLANAVE", "ÚLTIMA REVISÃO EMITIDA")}
+    ws = openpyxl.load_workbook(max(l, key=os.path.getmtime), read_only=True, data_only=True)["RESUMO"]
     out = {}
-    for r in rows[h + 1:]:
-        m = re.search(r"CIV-DWG-(\d{5})$", str(r[c["NUMERAÇÃO DO PROJETO"]] or "").strip())
-        if m: out[m[1]] = (str(r[c["STATUS EMISSÃO PLANAVE"]] or "PENDENTE").replace("COSNTRU", "CONSTRU"), str(r[c["ÚLTIMA REVISÃO EMITIDA"]] or "").strip())
+    for r in ws.iter_rows(min_row=4, values_only=True):
+        m = re.search(r"CIV-DWG-(\d{5})$", str(r[1] or "").strip())
+        if not m: continue
+        csd, wos, pln = str(r[5] or ""), str(r[12] or ""), str(r[18] or "")
+        sit = ("PENDENTE" if csd == "PENDENTE" else "LIBERADO" if "LIBERADO" in pln else "REJEITADO" if pln == "REJEITADO" or wos == "NAP"
+               else "SEM OBJEÇÕES" if "SEM OBJE" in pln else "EM ANÁLISE")
+        d = r[19]; d = d.strftime("%d/%m/%Y") if hasattr(d, "strftime") else str(d or "")
+        out[m[1]] = {"situacao": sit, "rev": str(r[6] or ""), "wos": wos, "pln": pln, "data": d}
     return out
 
 
@@ -414,11 +420,16 @@ def main():
         p["pts"] = [loc(*q) for q in p.pop("utm")]
         p["cx"] = sum(q[0] for q in p["pts"]) / len(p["pts"]); p["cy"] = sum(q[1] for q in p["pts"]) / len(p["pts"])
         grupos[(p["seg"], p["tipo"])].append(p)
-    # peças do básico (03) não entram nas do executivo vizinho: a junta do básico não é a do executivo
+    # peças do básico (03) não entram nas do executivo vizinho (a junta do básico não é a do executivo) e ficam na
+    # mesma faixa do 02 através do cais: as pestanas do básico passam da borda do executivo
     exe = unary_union([Polygon(p["pts"]).buffer(0) for p in todas if not p.get("basico")])
+    u02 = max((q[0] for p in todas if p["seg"] == "02" for q in p["pts"]), default=0)
+    v02 = [q[1] for p in todas if p["seg"] == "02" and min(q[0] for q in p["pts"]) > u02 - 12 for q in p["pts"]]   # borda do 02 junto à junta com o 03
+    faixa = Polygon([(-1e4, min(v02)), (1e4, min(v02)), (1e4, max(v02)), (-1e4, max(v02))]) if v02 else None
     for p in todas:
         if not p.get("basico"): continue
         g = Polygon(p["pts"]).buffer(0); r = g.difference(exe)
+        if faixa is not None: r = r.intersection(faixa)
         if r.area < g.area * 0.999:
             r = max(getattr(r, "geoms", [r]), key=lambda q: q.area) if not r.is_empty else r
             p["pts"] = [] if r.is_empty or r.area < 0.3 * g.area else [(round(x, 2), round(y, 2)) for x, y in r.exterior.coords[:-1]]
@@ -434,11 +445,25 @@ def main():
     uni = unary_union([Polygon(p["pts"]).buffer(0) for p in pecas])
     moldado = uni.buffer(1.2, join_style=2, mitre_limit=3).buffer(-1.2, join_style=2, mitre_limit=3)
     moldado = [Polygon(g.exterior).simplify(0.05) for g in getattr(moldado, "geoms", [moldado]) if g.area > 5]
-    # cada pedaço de moldado vai para o segmento das peças em volta (filtro por segmento não mostra o do vizinho)
-    zona, livre = {}, unary_union(moldado)
-    for sg in sorted({p["seg"] for p in pecas}):
-        z = unary_union([Polygon(p["pts"]).buffer(0) for p in pecas if p["seg"] == sg]).buffer(1.3, join_style=2)
-        zona[sg] = livre.intersection(z); livre = livre.difference(z)
+    # cada pedaço de moldado vai para o segmento da peça mais perto (crescendo todos juntos, 20 cm por volta):
+    # o filtro por segmento não mostra o do vizinho e a junta 01B/04 fica com quem está encostado nela
+    livre = unary_union(moldado)
+    corpo = {sg: unary_union([Polygon(p["pts"]).buffer(0) for p in pecas if p["seg"] == sg]) for sg in sorted({p["seg"] for p in pecas})}
+    zona = {sg: Polygon() for sg in corpo}
+    for d in [0.2 * i for i in range(1, 16)]:
+        if livre.is_empty: break
+        ganho = {sg: livre.intersection(g.buffer(d, join_style=2)) for sg, g in corpo.items()}
+        for sg, g in ganho.items():
+            g = g.difference(unary_union([ganho[o] for o in ganho if o < sg]))   # empate: fica com o primeiro
+            zona[sg] = zona[sg].union(g)
+        livre = livre.difference(unary_union(list(ganho.values())))
+    # segmento só no básico (03): o básico não fecha a borda como o executivo; a laje dele vai até a borda do 02
+    # (mesma faixa através do cais), e o que não é peça fica como moldado
+    bas = [p for p in pecas if p.get("basico")]
+    if bas and v02:
+        u = [q[0] for p in bas for q in p["pts"]]
+        caixa = Polygon([(min(u), min(v02)), (max(u), min(v02)), (max(u), max(v02)), (min(u), max(v02))])
+        zona["03"] = zona.get("03", Polygon()).union(caixa.difference(unary_union([g for sg, g in corpo.items() if sg != "03"])))
     contorno = []
     for sg, g in zona.items():
         for q in getattr(g, "geoms", [g]):
@@ -480,11 +505,13 @@ def main():
         a = np.array(pts); v = float(np.median(a[:, 1]))
         eixos.append(["l", nome, round(umin, 2), round(v, 2), round(umax, 2), round(v, 2)])
     # situação de cada desenho de arranjo (cores "por projeto" na planta)
-    ld = situacao_ld(); projetos = []
+    ctrl = situacao_controle(); projetos = []
     for n, (sg, fase) in ARRANJOS.items():
-        st, rev = ld.get(n, ("PENDENTE", ""))
-        if dwgs[n]: rev = os.path.splitext(os.path.basename(dwgs[n]))[0].rsplit("-", 1)[1]
-        projetos.append({"seg": sg, "fase": fase, "dwg": f"DWG-{n}", "rev": rev if dwgs[n] else "", "situacao": st if dwgs[n] else "PENDENTE"})
+        c = ctrl.get(n, {"situacao": "PENDENTE"})
+        rev = os.path.splitext(os.path.basename(dwgs[n]))[0].rsplit("-", 1)[1] if dwgs[n] else ""
+        if rev and c.get("rev") and c["rev"] != rev: print(f"  DWG-{n}: na pasta rev. {rev}, no controle rev. {c['rev']}")
+        projetos.append({"seg": sg, "fase": fase, "dwg": f"DWG-{n}", "rev": rev, **{k: v for k, v in c.items() if k != "rev"},
+                         **({} if dwgs[n] else {"situacao": "PENDENTE"})})
     for n, f in bsc.items():
         if f: projetos.append({"seg": "03", "fase": BASICO_03[n], "dwg": "BSC-" + n, "rev": os.path.splitext(f)[0].rsplit("-", 1)[1], "situacao": "BÁSICO"})
     dados = {"origem": [E0, N0], "ang": th, "estacas": est, "eixos": eixos, "moldado": contorno, "existente": existente, "pecas": pecas, "projetos": projetos, "diferencas": dif, "erro_amarre": {k: round(v, 2) for k, v in ERROS.items()}}

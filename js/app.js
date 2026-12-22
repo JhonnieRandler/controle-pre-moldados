@@ -36,6 +36,12 @@
   const feitas = () => { const m = {}; for (const i of Object.values(itens)) m[`${i.seg}|${i.tipo}`] = (m[`${i.seg}|${i.tipo}`] || 0) + (+i.qtd || 0); return m; };
   const podeExcluir = (i) => PM.lanca && (PM.edicao || i.por === SES.email);
 
+  // segmento 03 sem executivo: quantidades do projeto básico (contadas na planta; só consulta, não se lança nelas,
+  // porque o executivo vai trocar os tipos de peça)
+  const basicas = () => { const m = new Map();
+    for (const p of window.PLANTA?.pecas || []) if (p.basico && segOk(p.seg)) { const k = `${p.seg}|${p.tipo}`;
+      m.set(k, { seg: p.seg, tipo: p.tipo, fase: p.fase, familia: p.familia, qtd: (m.get(k)?.qtd || 0) + 1 }); }
+    return [...m.values()].sort((a, b) => a.fase.localeCompare(b.fase) || a.tipo.localeCompare(b.tipo, "pt", { numeric: true })); };
   /* ---------- painel ---------- */
   function grupo(el, opcoes, chave) {
     el.innerHTML = opcoes.map(([v, n]) => `<button data-v="${v}"${filtro[chave] === v ? ' class="on"' : ""}>${n}</button>`).join("");
@@ -59,8 +65,9 @@
     const desde = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10), chaves = new Set(ls.map((l) => l.k));
     const sem = Object.values(itens).filter((i) => i.data >= desde && chaves.has(`${i.seg}|${i.tipo}`));
     const semN = sem.reduce((s, i) => s + (+i.qtd || 0), 0), semP = sem.reduce((s, i) => s + (+i.qtd || 0) * (P.tipos[i.tipo]?.peso || 0), 0);
+    const nBas = basicas().filter((b) => !filtro.fam || b.familia === filtro.fam).reduce((t, b) => t + b.qtd, 0);
     $("#kpis").innerHTML = [
-      ["Peças concretadas", `${fmt(conc)} / ${fmt(tot)}`, `${fmt(pct(conc, tot), 1)}% das peças do projeto`],
+      ["Peças concretadas", `${fmt(conc)} / ${fmt(tot + nBas)}`, nBas ? `${tot ? `${fmt(tot)} do executivo + ` : ""}${fmt(nBas)} do projeto básico (segmento 03)` : `${fmt(pct(conc, tot), 1)}% das peças do projeto`],
       ["Peso concretado", `${fmt(pConc)} t`, `${fmt(pct(pConc, pTot), 1)}% de ${fmt(pTot)} t`],
       ["Concreto", `${fmt(vConc)} m³`, `${fmt(pct(vConc, vTot), 1)}% de ${fmt(vTot)} m³`],
       ["Últimos 7 dias", `${fmt(semN)} peças`, `${fmt(semP, 1)} t concretadas`],
@@ -81,7 +88,9 @@
       const d = FAMS.map((f) => todas.filter((l) => l.seg === seg && l.familia === f));
       const c = (arr) => arr.reduce((s, l) => s + Math.min(F[l.k] || 0, l.qtd), 0), t = (arr) => arr.reduce((s, l) => s + l.qtd, 0);
       const all = d.flat();
-      return `<tr${t(all) ? "" : ' class="zero"'}><td><b>${seg}</b>${t(all) ? "" : ' <span class="pill todo">projeto não emitido</span>'}</td>${d.map((arr) => cel(c(arr), t(arr))).join("")}${cel(c(all), t(all))}</tr>`;
+      if (!t(all)) { const b = basicas().filter((x) => x.seg === seg), q = (f) => b.filter((x) => !f || x.familia === f).reduce((s, x) => s + x.qtd, 0);
+        return `<tr class="zero"><td><b>${seg}</b> <span class="pill todo">${b.length ? "só projeto básico" : "projeto não emitido"}</span></td>${FAMS.map((f) => b.length ? `<td class="num muted">${fmt(q(f))} no básico</td>` : '<td class="num muted">—</td>').join("")}<td class="num muted">${b.length ? fmt(q()) + " no básico" : "—"}</td></tr>`; }
+      return `<tr><td><b>${seg}</b></td>${d.map((arr) => cel(c(arr), t(arr))).join("")}${cel(c(all), t(all))}</tr>`;
     };
     $("#t-resumo").innerHTML = `<table><thead><tr><th>Segmento</th>${FAMS.map((f) => `<th class="num">${PLURAL[f]}</th>`).join("")}<th class="num">Total</th></tr></thead><tbody>${SEGS.filter(segOk).map(linhaSeg).join("")}</tbody></table>`;
 
@@ -94,7 +103,8 @@
           <td class="cel-bar"><div class="bar"><i style="width:${Math.min(100, pct(c, l.qtd))}%;background:var(--ok)"></i></div></td>
           <td class="muted">${esc(l.desenho)}</td><td class="muted">${esc(l.forma || "—")}</td>
           <td class="so-lanca">${f > 0 ? `<button class="btn sec sm" data-lancar="${esc(l.k)}">Lançar</button>` : ""}</td></tr>`;
-      }).join("") + "</tbody>";
+      }).join("") + basicas().filter((b) => !filtro.fam || b.familia === filtro.fam).map((b) => `<tr class="muted"><td>${b.seg}</td><td>${esc(b.fase)}</td><td><b>${esc(b.tipo)}</b></td><td>${b.familia}</td>
+          <td class="num">—</td><td class="num">${fmt(b.qtd)}</td><td class="num">—</td><td class="num">—</td><td></td><td colspan="2">projeto básico (BSC-ARJ), executivo não emitido</td><td class="so-lanca"></td></tr>`).join("") + "</tbody>";
   }
   /* ---------- planta ---------- */
   // Contorno de cada peça tirado dos DWGs de arranjo (window.PLANTA, ferramentas/gerar_planta.py), em metros.
@@ -115,7 +125,9 @@
   const PAL_TEMA = { ...Object.fromEntries(Object.keys(PAL_CLARO).map((k) => [k, `var(--pl-${k})`])), fundo: "var(--muted)" };
   const MOLDADO = "#a3abb5";
   // cores "por projeto": situação de cada desenho de arranjo na Lista de Documentos (gerada em planta.js)
-  const SIT = { "LIBERADO PARA CONSTRUÇÃO": { cor: "#8fd1a4", nome: "Liberado para construção" }, EMITIDO: { cor: "#f3d27a", nome: "Emitido, aguardando liberação" },
+  // (controle de projetos da engenharia: análise Planave e Wosniak, gerado em planta.js)
+  const SIT = { LIBERADO: { cor: "#8fd1a4", nome: "Liberado para construção" }, "SEM OBJEÇÕES": { cor: "#cfe6a0", nome: "Sem objeções, falta emitir para construção" },
+    "EM ANÁLISE": { cor: "#f3d27a", nome: "Em análise" }, REJEITADO: { cor: "#f0a8a0", nome: "Rejeitado, em revisão" },
     "BÁSICO": { cor: "#c9b8e8", nome: "Só projeto básico" }, PENDENTE: { cor: "#d9dde3", nome: "Executivo pendente" } };
   const projetoDe = (p) => (PL.projetos || []).find((q) => q.seg === p.seg && q.fase === p.fase) || { dwg: "?", situacao: "PENDENTE" };
   // desenho da planta (peças, moldado no local, malha, nomes, cais e estacas) no recorte op.segOk/op.fam;
@@ -159,11 +171,16 @@
           + `<text x="${f(u1 + k * ym + 0.6)}" y="${f(ym)}" font-size="1.5" font-weight="700" dominant-baseline="middle" style="fill:${pal.blocoTxt}">${esc(kb.split("|")[1])}</text>`;
       }).join("") + "</g>";
     }
+    // segmentos fora do filtro ficam ao fundo, bem claros: peça de junta (PM-222 do 04 sobre a cortina do 01A/01B) não fica solta
+    const fora = PL.pecas.filter((p) => !segOk(p.seg) && (!op.fam || famP(p) === op.fam));
+    if (fora.length < PL.pecas.length) o += `<g pointer-events="none" opacity="0.28" style="stroke:${pal.tinta}" stroke-width="0.05">`
+      + (op.fam ? "" : (PL.moldado || []).filter((m) => !segOk(m.seg)).map((m) => `<polygon points="${m.pts.map((q) => q.join(",")).join(" ")}" style="fill:${MOLDADO}"/>`).join(""))
+      + fora.map((p) => `<polygon points="${p.pts.map((q) => q.join(",")).join(" ")}" style="fill:${COR_FAM[famP(p)]}"/>`).join("") + "</g>";
     o += `<g class="pl-pecas" style="stroke:${pal.tinta}" stroke-width="0.07">` + ps.map((p) => {
       const l = LINHAS.get(`${p.seg}|${p.tipo}`), n = l?.qtd || 0, c = Math.min(F[`${p.seg}|${p.tipo}`] || 0, n), pr = projetoDe(p);
       const cor = op.cores === "projeto" ? SIT[pr.situacao]?.cor || SIT.PENDENTE.cor : n && c >= n ? pal.cura : c ? pal.arr : COR_FAM[famP(p)];
       const tit = p.basico ? `${p.tipo} · ${esc(p.fase)} · projeto básico (${pr.dwg}), executivo ainda não emitido` : `${p.id} · ${esc(p.fase)} · ${fmt(c)} de ${fmt(n)} ${esc(p.tipo)} concretadas no ${p.seg}`;
-      return `<polygon data-id="${p.id}"${famP(p) === "Laje" ? ' fill-opacity=".72"' : ""}${p.basico && op.cores !== "projeto" ? ' stroke-dasharray="0.3 0.2"' : ""} points="${p.pts.map((q) => q.join(",")).join(" ")}" style="fill:${cor}"><title>${tit} · ${esc(pr.dwg)}${pr.rev ? " rev. " + esc(pr.rev) : ""}: ${esc(SIT[pr.situacao]?.nome || pr.situacao)}</title></polygon>`;
+      return `<polygon data-id="${p.id}"${famP(p) === "Laje" ? ' fill-opacity=".72"' : ""}${p.basico && op.cores !== "projeto" ? ' stroke-dasharray="0.3 0.2"' : ""} points="${p.pts.map((q) => q.join(",")).join(" ")}" style="fill:${cor}"><title>${tit} · ${esc(pr.dwg)}${pr.rev ? " rev. " + esc(pr.rev) : ""}: ${esc(SIT[pr.situacao]?.nome || pr.situacao)}${pr.pln ? ` (Planave: ${esc(pr.pln.toLowerCase())}${pr.data ? " em " + esc(pr.data) : ""}; Wosniak: ${esc(pr.wos)})` : ""}</title></polygon>`;
     }).join("") + "</g>";
     // malha como na planta das estacas: cada eixo vai do topo do recorte até a última estaca dele (cada linha, da
     // esquerda até a última estaca dela); bolhas alinhadas numa faixa só (números no topo, letras à esquerda)
@@ -191,7 +208,8 @@
     return { o, ext, n: ps.length };
   }
   // desenhos de cada situação, para a legenda: "(DWG-00018 rev. A, ...)"
-  const legProj = (k) => { const l = (PL.projetos || []).filter((q) => q.situacao === k && segOk(q.seg)); return l.length ? ` <span class="muted">(${l.map((q) => `${q.seg} ${q.dwg}${q.rev ? " rev. " + q.rev : ""}`).join(", ")})</span>` : ""; };
+  const legProj = (k) => (PL.projetos || []).filter((q) => q.situacao === k && segOk(q.seg) && PL.pecas.some((p) => p.seg === q.seg && p.fase === q.fase))
+    .map((q) => `${q.seg} ${q.dwg}${q.rev ? " rev. " + q.rev : ""}`).join(", ");   // desenhos com peça na planta, no title da legenda
   function renderPlanta() {
     if (!PL) return;
     const temMalha = $("#pl-malha").checked;
@@ -203,12 +221,12 @@
     $("#mapa-svg").innerHTML = `<svg id="planta" xmlns="${svgNS}" viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}" font-family="Segoe UI,Arial,sans-serif" preserveAspectRatio="xMidYMid meet">${d.o}</svg>`;
     const nb = PL.pecas.filter((p) => p.basico && segOk(p.seg) && (!filtro.fam || famP(p) === filtro.fam)).length;
     $("#pl-leg").innerHTML = (cores === "projeto"
-      ? Object.entries(SIT).map(([k, v]) => `<i style="background:${v.cor}"></i>${v.nome}${legProj(k)}`).join(" · ") + " · "
+      ? Object.entries(SIT).filter(([k]) => legProj(k)).map(([k, v]) => `<i style="background:${v.cor}" title="${esc(legProj(k))}"></i><span title="${esc(legProj(k))}">${v.nome}</span>`).join(" ") + " · "
       : `${filtro.fam ? "" : `<i style="background:${COR_FAM.Capitel}"></i>Capitel <i style="background:${COR_FAM.Viga}"></i>Viga <i style="background:${COR_FAM.Laje}"></i>Laje · `}`
         + `<i style="background:var(--pl-arr)"></i>tipo em concretagem <i style="background:var(--pl-cura)"></i>tipo todo concretado · `)
       + `${filtro.fam ? "" : `<i style="background:${MOLDADO}"></i>moldado no local · `}`
       + `${$("#pl-cais").checked ? '<i style="background:var(--muted);opacity:.4"></i>cais existente · ' : ""}`
-      + `${fmt(d.n - nb)} peças desenhadas${nb ? ` + ${fmt(nb)} do projeto básico (segmento 03, contorno tracejado, fora das quantidades)` : ""}`
+      + `${fmt(d.n - nb)} peças${nb ? ` + ${fmt(nb)} do básico (tracejadas)` : ""}`
       + (Object.keys(PL.diferencas).length ? ` · desenho × tabela: ${Object.entries(PL.diferencas).map(([k, [a, b]]) => `${esc(k)} ${a}/${b}`).join(", ")}` : "");
     enquadrar(false);
     ligarGestos($("#planta"));
