@@ -9,13 +9,13 @@
 <link rel="icon" type="image/svg+xml" href="img/logo.svg">
 <!-- versão dos arquivos: ao publicar uma alteração, troque o número em todos os lugares desta página -->
 <script type="importmap">{"imports":{
-  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.23c",
-  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.23c",
-  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.23c",
-  "./firebase/premoldados.js":"./firebase/premoldados.js?v=2026.12.23c"}}</script>
+  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.23d",
+  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.23d",
+  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.23d",
+  "./firebase/premoldados.js":"./firebase/premoldados.js?v=2026.12.23d"}}</script>
 <!-- tema salvo (mesma chave dos outros controles) -->
 <script>try { const t = localStorage.getItem("dragagem.tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="css/app.css?v=2026.12.23c">
+<link rel="stylesheet" href="css/app.css?v=2026.12.23d">
 <style>
   /* só deste controle */
   body:not([data-lanca-pm="1"]) .so-lanca{display:none !important}
@@ -33,7 +33,7 @@
      Dados: Firebase, controles/premoldados. Cadastro das peças: js/dados/pecas.js (gerado dos desenhos de arranjo). -->
 <body>
 <div id="carregando" class="carregando"></div>
-<script src="js/esqueleto.js?v=2026.12.23c"></script>
+<script src="js/esqueleto.js?v=2026.12.23d"></script>
 <header>
   <div class="marca">
     <!-- logo: capitel e vigas pré-moldadas sobre estacas (cores do tema; o mesmo desenho está em img/logo.svg) -->
@@ -72,7 +72,7 @@
           <label><input type="checkbox" id="pl-cais" checked> Cais ao fundo</label>
           <label><input type="checkbox" id="pl-estacas"> Estacas</label>
           <button type="button" class="btn sec sm" id="pl-tudo">Ver tudo</button>
-          <select id="pl-cores" class="sm" title="O que as cores da planta mostram"><option value="">Cores: fabricação</option><option value="projeto">Cores: situação do projeto</option></select>
+          <select id="pl-cores" class="sm" title="O que as cores da planta mostram"><option value="">Cores: fabricação</option><option value="projeto">Cores: liberação para fabricar</option></select>
           <span class="muted dica so-mouse">Roda do mouse: zoom · arrastar: mover</span><span class="muted dica so-toque">Pinça: zoom · arrastar: mover</span>
         </div></div>
       <div id="mapa-svg"></div>
@@ -134,6 +134,6 @@
   </div>
   <div class="rel-palco" id="rel-palco"><div class="rel-folha" id="rel-folha"></div></div>
 </div>
-<script type="module" src="js/iniciar.js?v=2026.12.23c"></script>
+<script type="module" src="js/iniciar.js?v=2026.12.23d"></script>
 </body>
 </html>

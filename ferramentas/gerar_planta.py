@@ -124,7 +124,51 @@ def situacao_controle():
         sit = ("PENDENTE" if csd == "PENDENTE" else "LIBERADO" if "LIBERADO" in pln else "REJEITADO" if pln == "REJEITADO" or wos == "NAP"
                else "SEM OBJEÇÕES" if "SEM OBJE" in pln else "EM ANÁLISE")
         d = r[19]; d = d.strftime("%d/%m/%Y") if hasattr(d, "strftime") else str(d or "")
-        out[m[1]] = {"situacao": sit, "rev": str(r[6] or ""), "wos": wos, "pln": pln, "data": d}
+        out[m[1]] = {"situacao": sit, "rev": str(r[6] or ""), "wos": wos, "pln": pln, "data": d, "titulo": str(r[2] or "")}
+    return out
+
+
+GRAVIDADE = ["LIBERADO", "SEM OBJEÇÕES", "EM ANÁLISE", "PENDENTE", "REJEITADO"]   # pior por último
+
+
+def liberacao(ctrl, projetos, pecas):
+    """Situação de cada segmento|tipo para fabricar: o PIOR entre arranjo, forma e armadura.
+    Forma: o desenho do quadro de quantitativo (pecas.js). Armadura: os PM do título no controle e, nos "EXTRA",
+    os do PDF ("ARMADURA - PLANTA DO PM-222"). Segmento 04 tem formas e armaduras próprias (DWG-00208 a 00225)."""
+    import fitz
+    tipos = json.loads(open(PECAS, encoding="utf-8").read().split("window.PECAS = ", 1)[1].rstrip().rstrip(";"))["tipos"]
+    pm = lambda t: {f"PM-{int(n):02d}" if int(n) < 100 else f"PM-{int(n)}" for n in re.findall(r"PM\s*-?\s*(\d{2,3})", t.upper())}
+    arm, seg4 = collections.defaultdict(list), {"forma": [], "armadura": []}
+    for n, c in ctrl.items():
+        t = c["titulo"].upper()
+        if "PRÉ-MOLDADO" not in t and "PRE-MOLDADO" not in t: continue
+        if re.search(r"SEGMENTO 0?4\b", t):
+            if "FORMA" in t: seg4["forma"].append(n)
+            elif "ARMADURA" in t: seg4["armadura"].append(n)
+            continue
+        if "ARMADURA" not in t: continue
+        ts = pm(t.split("ARMADURA", 1)[1])
+        l = [f for f in glob.glob(os.path.join(PASTA, f"WS-F3-CON-ENG-GEN-CIV-DWG-{n}-*")) if f.lower().endswith(".pdf")]
+        if l:
+            txt = " ".join(pg.get_text() for pg in fitz.open(max(l, key=os.path.getmtime))).upper()
+            ts |= pm(" ".join(re.findall(r"(?:PLANTA|SEÇÃO TÍPICA|SECAO TIPICA) DO PM\s*-?\s*\d{2,3}", txt)))
+        for x in ts: arm[x].append(n)
+    doc = lambda papel, n: {"papel": papel, "dwg": f"DWG-{n}", **{k: v for k, v in ctrl.get(n, {"situacao": "PENDENTE"}).items() if k != "titulo"}}
+    grupo = lambda papel, ns: {"papel": papel, "dwg": f"DWG-{ns[0]} a {ns[-1][-3:]}", "situacao": max((ctrl.get(n, {}).get("situacao", "PENDENTE") for n in ns), key=GRAVIDADE.index)} if ns else {"papel": papel, "dwg": "—", "situacao": "PENDENTE"}
+    out = {}
+    for seg, tipo in sorted({(p["seg"], p["tipo"]) for p in pecas if not p.get("basico")}):
+        docs = [{**{k: v for k, v in q.items() if k not in ("seg", "fase")}, "papel": "Arranjo"} for q in projetos
+                if q["seg"] == seg and any(p["seg"] == seg and p["tipo"] == tipo and p["fase"] == q["fase"] for p in pecas)]
+        base = re.sub(r"[A-Z]$", "", tipo)
+        if seg == "04": docs += [grupo("Forma", sorted(seg4["forma"])), grupo("Armadura", sorted(seg4["armadura"]))]
+        else:
+            f = (tipos.get(tipo) or tipos.get(base) or {}).get("forma")
+            docs.append(doc("Forma", re.search(r"DWG-(\d+)", f)[1]) if f else {"papel": "Forma", "dwg": "não identificada", "situacao": "PENDENTE"})
+            ns = sorted(set(arm.get(tipo, []) + arm.get(base, [])))
+            docs += [doc("Armadura", n) for n in ns] or [{"papel": "Armadura", "dwg": "não identificada", "situacao": "PENDENTE"}]
+        out[f"{seg}|{tipo}"] = {"sit": max((d["situacao"] for d in docs), key=GRAVIDADE.index), "docs": docs}
+    sem = sorted(k for k, v in out.items() if any(d["dwg"] == "não identificada" for d in v["docs"]))
+    if sem: print("  sem forma ou armadura identificada:", ", ".join(sem))
     return out
 
 
@@ -440,7 +484,7 @@ def main():
             pecas.append({"id": f"{seg}-{tipo.replace(' ', '')}-{k:03d}", "seg": seg, "fase": p["fase"], "tipo": tipo, "pts": p["pts"],
                           **({"familia": p["familia"], "basico": True} if p.get("basico") else {})})
 
-    # concreto moldado no local (juntas, pontas de viga, bordas): o contorno da laje fechando os vãos de até 2,4 m
+    # concreto in loco (juntas, pontas de viga, bordas): o contorno da laje fechando os vãos de até 2,4 m
     # entre as peças; vai por baixo das peças, que ficam por cima
     uni = unary_union([Polygon(p["pts"]).buffer(0) for p in pecas])
     moldado = uni.buffer(1.2, join_style=2, mitre_limit=3).buffer(-1.2, join_style=2, mitre_limit=3)
@@ -514,7 +558,7 @@ def main():
                          **({} if dwgs[n] else {"situacao": "PENDENTE"})})
     for n, f in bsc.items():
         if f: projetos.append({"seg": "03", "fase": BASICO_03[n], "dwg": "BSC-" + n, "rev": os.path.splitext(f)[0].rsplit("-", 1)[1], "situacao": "BÁSICO"})
-    dados = {"origem": [E0, N0], "ang": th, "estacas": est, "eixos": eixos, "moldado": contorno, "existente": existente, "pecas": pecas, "projetos": projetos, "diferencas": dif, "erro_amarre": {k: round(v, 2) for k, v in ERROS.items()}}
+    dados = {"origem": [E0, N0], "ang": th, "estacas": est, "eixos": eixos, "moldado": contorno, "existente": existente, "pecas": pecas, "projetos": projetos, "liberacao": liberacao(ctrl, projetos, pecas), "diferencas": dif, "erro_amarre": {k: round(v, 2) for k, v in ERROS.items()}}
     with open(SAIDA, "w", encoding="utf-8") as fh:
         fh.write("/* Gerado por ferramentas/gerar_planta.py a partir dos DWGs de arranjo. Não edite à mão.\n"
                  "   pts em metros no sistema da planta: u = (E-E0)cos(ang) + (N-N0)sin(ang); v = (E-E0)sin(ang) - (N-N0)cos(ang)  (o mesmo sistema da planta das estacas) */\n")
