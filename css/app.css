@@ -503,3 +503,22 @@ button.btn.ic svg{width:16px;height:16px;flex:none}
 /* planta dos pré-moldados */
 .pl-leg{font-size:12px;margin-top:6px}.pl-leg i{display:inline-block;width:11px;height:11px;border:1px solid var(--pl-segL);border-radius:2px;vertical-align:-1px;margin:0 3px 0 8px}
 #planta polygon:hover{stroke:var(--ink);stroke-width:.15}
+
+/* vista explodida da peça (igual à das estacas) */
+.vx-topo{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px;margin-bottom:8px}
+.vx-topo .neg{color:var(--bad)}
+.vx-acoes{margin-left:auto;display:flex;gap:6px}
+.vx-wrap{position:relative;height:min(58vh,520px);border:1px solid var(--line);border-radius:10px;background:var(--soft);overflow:hidden;touch-action:none}
+.vx-wrap canvas{display:block;width:100%;height:100%}
+.vx-msg{display:none;position:absolute;inset:0;align-items:center;justify-content:center;color:var(--muted);font-size:13px}
+.vx-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#9aa6b2}
+.vx-dot.ok{background:var(--ok)}.vx-dot.run{background:var(--run)}.vx-dot.bad{background:var(--bad)}
+.vx-tab td,.vx-tab th{font-size:12px}
+@media (max-width:640px){.vx-wrap{height:48vh}.vx-acoes{margin-left:0}}
+#planta polygon[data-id]{cursor:pointer}
+.vx-card{position:absolute;z-index:2;max-width:260px;padding:8px 10px;font-size:12px;line-height:1.45;background:var(--card);border:1px solid #1f6feb;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.18);pointer-events:none}
+/* montagem na ficha da peça */
+.vx-mont{margin:8px 0 4px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px}
+.vx-lanca{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.aviso-mont{margin-top:6px;color:var(--bad);font-size:12px}
+.chips-data{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle}

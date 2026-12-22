@@ -12,7 +12,7 @@ rules_version = '2';
 //                                marcado em acessos/{e-mail}.pode: "estacas" (apontamentos, interferências,
 //                                blocos, provas de carga), "armacao" (tramos), "concretagem" (apontamentos de injeção e
 //                                concretagem; a etapa é conferida no app e fica no histórico) e/ou "premoldados"
-//                                (concretagem das peças na fábrica, em controles/premoldados/fabricacao); sem a lista,
+//                                (concretagem e montagem das peças, em controles/premoldados/fabricacao); sem a lista,
 //                                as três das estacas (pré-moldados só marcando). Quem só tem "premoldados" não grava
 //                                nada das estacas, nem o histórico delas
 //   papel "gestao" ............. + lê tudo (cronograma, planos, texto interno), sem gravar nada
@@ -134,7 +134,7 @@ service cloud.firestore {
         allow create: if (ehEditor()
             || (controle == 'estacas' && (podeLancar('estacas') || podeLancar('armacao') || podeLancar('concretagem')))
             || (controle == 'premoldados' && podeLancar('premoldados')))
-          && request.resource.data.keys().hasOnly(['em', 'por', 'porNome', 'tipo', 'acao', 'alvo', 'item', 'antes', 'depois', 'migracao'])
+          && request.resource.data.keys().hasOnly(['em', 'por', 'porNome', 'tipo', 'acao', 'alvo', 'item', 'antes', 'depois', 'migracao', 'motivo'])
           && request.resource.data.em == request.time
           && (request.resource.data.por == meuEmail() || (ehAdmin() && request.resource.data.get('migracao', false) == true));
       }
@@ -160,8 +160,8 @@ service cloud.firestore {
           || (controle == 'estacas' && podeLancar('estacas') && (subcolecao in ['apontamentos', 'interno']
               || (subcolecao == 'campo' && id in ['interferencias', 'blocos', 'ensaios'])))
           || (controle == 'estacas' && podeLancar('armacao') && subcolecao == 'campo' && id == 'armacao')
-          // pré-moldados: a Produção com a marcação grava os lançamentos de concretagem das peças
-          || (controle == 'premoldados' && podeLancar('premoldados') && subcolecao == 'fabricacao' && id == 'concretagem');
+          // pré-moldados: a Produção com a marcação grava a concretagem (por tipo) e a montagem (por peça)
+          || (controle == 'premoldados' && podeLancar('premoldados') && subcolecao == 'fabricacao' && id in ['concretagem', 'montagem']);
       }
     }
 

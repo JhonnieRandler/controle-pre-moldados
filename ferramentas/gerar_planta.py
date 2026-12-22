@@ -128,6 +128,24 @@ def situacao_controle():
     return out
 
 
+def apoios(pecas, est):
+    """Em que cada peça do executivo apoia (dependência da montagem): capitel -> estacas sob ele ("seg|nome", o id do
+    controle de estacas); viga -> capitéis; pré-laje -> vigas e capitéis. Apoio = sobreposição em planta de mais de 0,05 m²."""
+    fam = lambda p: p.get("familia") or ("Capitel" if int(re.search(r"\d+", p["tipo"])[0]) < 100 else "Viga" if int(re.search(r"\d+", p["tipo"])[0]) < 200 else "Laje")
+    exe = [p for p in pecas if not p.get("basico")]
+    pol = {p["id"]: Polygon(p["pts"]).buffer(0) for p in exe}
+    debaixo = {"Viga": ("Capitel",), "Laje": ("Capitel", "Viga")}
+    for p in exe:
+        f, g = fam(p), pol[p["id"]]
+        if f == "Capitel":
+            a = [f"{e[0]}|{e[1]}" for e in est if g.buffer(0.3).contains(Point(e[3], e[4]))]
+        else:
+            a = [q["id"] for q in exe if fam(q) in debaixo[f] and pol[q["id"]].intersects(g) and pol[q["id"]].intersection(g).area > 0.05]
+        if a: p["apoio"] = a
+    n = collections.Counter(fam(p) for p in exe if not p.get("apoio"))
+    if n: print("  peças sem apoio encontrado:", dict(n))
+
+
 GRAVIDADE = ["LIBERADO", "SEM OBJEÇÕES", "EM ANÁLISE", "PENDENTE", "REJEITADO"]   # pior por último
 
 
@@ -558,6 +576,7 @@ def main():
                          **({} if dwgs[n] else {"situacao": "PENDENTE"})})
     for n, f in bsc.items():
         if f: projetos.append({"seg": "03", "fase": BASICO_03[n], "dwg": "BSC-" + n, "rev": os.path.splitext(f)[0].rsplit("-", 1)[1], "situacao": "BÁSICO"})
+    apoios(pecas, est)
     dados = {"origem": [E0, N0], "ang": th, "estacas": est, "eixos": eixos, "moldado": contorno, "existente": existente, "pecas": pecas, "projetos": projetos, "liberacao": liberacao(ctrl, projetos, pecas), "diferencas": dif, "erro_amarre": {k: round(v, 2) for k, v in ERROS.items()}}
     with open(SAIDA, "w", encoding="utf-8") as fh:
         fh.write("/* Gerado por ferramentas/gerar_planta.py a partir dos DWGs de arranjo. Não edite à mão.\n"

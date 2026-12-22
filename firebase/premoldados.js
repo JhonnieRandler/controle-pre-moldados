@@ -3,10 +3,13 @@
    controles/premoldados/fabricacao/concretagem  { itens: { id: { id, seg, tipo, qtd, data, por, porNome, criadoEm } },
                                                    atualizado_em }   peças concretadas na fábrica, por tipo e segmento
                                                    (público; grava o administrador e a Produção com "Pré-moldados")
-   controles/premoldados/historico/{auto}        { em, por, porNome, tipo, acao, alvo, item, antes, depois }  uma linha por
+   controles/premoldados/fabricacao/montagem     { itens: { id da peça: { id, seg, tipo, data, por, porNome, criadoEm } },
+                                                   atualizado_em }   peças montadas, uma a uma (código da planta, ex. 01B-PM-201-017)
+   controles/premoldados/historico/{auto}        { em, por, porNome, tipo, acao, alvo, item, antes, depois, motivo }  uma linha por
                                                    alteração, na mesma gravação; só acrescenta (Gestão e admin leem)
 
    O cadastro das peças (tipos e quantidades) vem dos desenhos de arranjo, em js/dados/pecas.js — não fica no banco.
+   Das estacas só LÊ os apontamentos públicos (controles/estacas/apontamentos), para saber quais já foram arrasadas.
    Este módulo não grava nada em controles/estacas. */
 import { db } from "./firebase-init.js";
 import { refColecao, refDoc } from "./controles.js";
@@ -15,11 +18,24 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 export const ID = "premoldados";
-const refConc = () => refDoc(ID, "fabricacao", "concretagem");
+const refConc = (qual = "concretagem") => refDoc(ID, "fabricacao", qual);
 
 /** Ouve os lançamentos de concretagem: cb(itens) agora e a cada mudança. Devolve a função que para. */
 export const ouvirConcretagem = (cb, erro) =>
   onSnapshot(refConc(), (d) => cb(d.exists() ? d.data().itens || {} : {}), erro);
+
+/** Ouve as montagens: cb(itens) agora e a cada mudança. */
+export const ouvirMontagem = (cb, erro) =>
+  onSnapshot(refConc("montagem"), (d) => cb(d.exists() ? d.data().itens || {} : {}), erro);
+
+/** Estacas arrasadas (etapa MA concluída), lidas dos apontamentos públicos do controle de estacas: cb(Map id -> data). */
+export const ouvirArrasadas = (cb, erro) =>
+  onSnapshot(refColecao("estacas", "apontamentos"), (s) => {
+    const m = new Map();
+    for (const d of s.docs) for (const a of Object.values(d.data().itens || {}))
+      if (a.etapa === "MA" && a.concluida && a.data && !(m.get(a.estacaId) <= a.data)) m.set(a.estacaId, a.data);
+    cb(m);
+  }, erro);
 
 /** Últimas linhas do histórico, da mais nova para a mais antiga (só Gestão e admin conseguem ler). */
 export async function historico(n = 300) {
@@ -27,16 +43,17 @@ export async function historico(n = 300) {
   return s.docs.map((d) => ({ id: d.id, ...d.data(), em: d.data().em?.toDate?.() || null }));
 }
 
-/** Grava (lancamento) ou apaga (lancamento = null) o item id, com a linha do histórico na mesma operação. */
-export async function gravar(id, lancamento, antes, autor = {}) {
-  const b = writeBatch(db), ref = refConc();
+/** Grava (lancamento) ou apaga (lancamento = null) o item id de "concretagem" ou "montagem", com a linha do histórico
+    na mesma operação (motivo: por que excluiu). */
+export async function gravar(id, lancamento, antes, autor = {}, { qual = "concretagem", motivo = null } = {}) {
+  const b = writeBatch(db), ref = refConc(qual);
   b.set(ref, { atualizado_em: serverTimestamp() }, { merge: true });
   b.update(ref, new FieldPath("itens", id), lancamento ?? deleteField());
   const js = (x) => (x == null ? null : JSON.stringify(x)), alvo = (lancamento || antes);
   b.set(doc(refColecao(ID, "historico")), {
-    em: serverTimestamp(), por: autor.email || null, porNome: autor.nome || null, tipo: "concretagem",
+    em: serverTimestamp(), por: autor.email || null, porNome: autor.nome || null, tipo: qual,
     acao: !antes ? "criar" : !lancamento ? "excluir" : "alterar", alvo: alvo ? `${alvo.seg}|${alvo.tipo}` : null, item: id,
-    antes: js(antes), depois: js(lancamento),
+    antes: js(antes), depois: js(lancamento), ...(motivo ? { motivo } : {}),
   });
   await b.commit();
 }

@@ -50,13 +50,18 @@ async function iniciar() {
   await script(comV("js/dados/fundo.js"));
   const autor = { email: ses.email, nome: ses.nome || ses.nomeGoogle || null };
   // PM.gravar é o único caminho de gravação do app (nos testes, troque por uma função que não grava)
-  window.PM = { E, edicao, verCron, lanca, autor, gravar: (id, novo, antes) => E.gravar(id, novo, antes, autor) };
+  window.PM = { E, edicao, verCron, lanca, autor, gravar: (id, novo, antes, op) => E.gravar(id, novo, antes, autor, op) };
   const itens = await new Promise((ok) => {
     let primeiro = true;
     E.ouvirConcretagem((it) => { if (primeiro) { primeiro = false; ok(it); } else window.aoAtualizar?.(it); },
       (e) => { console.warn("Firebase:", e.code || e); if (primeiro) { primeiro = false; ok({}); } });
   });
   window.PM.itens = itens;
+  // montagens e estacas arrasadas: chegam depois, sem segurar a abertura da página
+  window.PM.montagens = {}; window.PM.arrasadas = new Map();
+  const falhou = (o) => (e) => console.warn(`Firebase (${o}):`, e.code || e);
+  E.ouvirMontagem((m) => { window.PM.montagens = m; window.aoMontagem?.(m); }, falhou("montagem"));
+  E.ouvirArrasadas((m) => { window.PM.arrasadas = m; window.aoArrasadas?.(m); }, falhou("estacas"));
   await script(comV("js/app.js"));
   { const c = document.getElementById("carregando"); c.classList.add("sai"); setTimeout(() => (c.hidden = true), 400); }
   document.body.classList.add("pronto");
