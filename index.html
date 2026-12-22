@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controle de Pré-moldados</title>
+<meta name="description" content="Fabricação e montagem dos pré-moldados da laje estaqueada do Terminal de Contêineres.">
+<meta name="theme-color" content="#0f5c8c">
+<link rel="icon" type="image/svg+xml" href="img/logo.svg">
+<!-- versão dos arquivos: ao publicar uma alteração, troque o número em todos os lugares desta página -->
+<script type="importmap">{"imports":{
+  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.22j",
+  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.22j",
+  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.22j",
+  "./firebase/premoldados.js":"./firebase/premoldados.js?v=2026.12.22j"}}</script>
+<!-- tema salvo (mesma chave dos outros controles) -->
+<script>try { const t = localStorage.getItem("dragagem.tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<link rel="stylesheet" href="css/app.css?v=2026.12.22j">
+<style>
+  /* só deste controle */
+  body:not([data-lanca-pm="1"]) .so-lanca{display:none !important}
+  .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+  @media (max-width:800px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .cel-bar{min-width:120px}.cel-bar .bar{margin-top:3px;height:6px}
+  .form-lanc{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}
+  .form-lanc label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+  .form-lanc .resta{font-size:12px;color:var(--muted);align-self:center}
+  tr.zero td{color:var(--muted)}
+</style>
+</head>
+<!-- Página única. O painel é público; com login (coleção acessos, a mesma dos outros controles) a Produção com a
+     marcação "Pré-moldados" lança a concretagem das peças; Gestão e administrador veem o histórico.
+     Dados: Firebase, controles/premoldados. Cadastro das peças: js/dados/pecas.js (gerado dos desenhos de arranjo). -->
+<body>
+<div id="carregando" class="carregando"></div>
+<script src="js/esqueleto.js?v=2026.12.22j"></script>
+<header>
+  <div class="marca">
+    <!-- logo: capitel e vigas pré-moldadas sobre estacas (cores do tema; o mesmo desenho está em img/logo.svg) -->
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect class="lf" width="64" height="64" rx="14"/><g class="li"><rect x="8" y="14" width="22" height="7" rx="1.5"/><rect x="34" y="14" width="22" height="7" rx="1.5"/><rect x="10" y="23" width="44" height="6" rx="1.5"/><rect x="15" y="31" width="6" height="22" rx="1.5"/><rect x="43" y="31" width="6" height="22" rx="1.5"/></g><path class="ll" d="M8 46 H56" stroke-width="2" stroke-opacity=".7" stroke-dasharray="3 2.5"/></svg>
+    <div>
+      <h1>Controle de Pré-moldados<span class="h1-sub"> — Consórcio Santa Dulce</span></h1>
+      <div class="src" id="fonte">—</div>
+    </div>
+  </div>
+  <div class="topo-acoes">
+    <button class="btn ic" id="btnTema" title="Alternar tema claro / escuro (vale também nos outros controles)" aria-label="Alternar tema"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="rot">Tema</span></button>
+    <span class="conta" id="conta"></span>
+  </div>
+</header>
+
+<main>
+  <nav class="abas" id="nav">
+    <button data-tab="painel" class="on">Painel</button>
+    <button data-tab="lancar" class="so-lanca">Lançar concretagem</button>
+    <button data-tab="lanc">Lançamentos</button>
+    <button data-tab="hist" class="so-cron">Histórico</button>
+  </nav>
+
+  <section id="tab-painel" class="tab on">
+    <div class="filters seg-tabs">
+      <div class="seg-group" id="p-seg"></div>
+      <div class="seg-group" id="p-fam"></div>
+    </div>
+    <div class="grid kpis" id="kpis"></div>
+    <div id="avisos" style="margin-top:12px"></div>
+    <div class="card" style="margin-top:12px"><h2>Por segmento e família</h2><div class="scroll" id="t-resumo"></div></div>
+    <div class="card" style="margin-top:12px"><h2>Por tipo de peça <span class="muted" style="font-size:13px;font-weight:400">quantidades do desenho de arranjo</span></h2>
+      <div class="scroll" style="max-height:65vh"><table id="t-tipos"></table></div></div>
+  </section>
+
+  <section id="tab-lancar" class="tab so-lanca">
+    <div class="card">
+      <h2>Lançar peças concretadas</h2>
+      <p class="muted" style="margin:0 0 10px">Uma linha por tipo de peça e dia: quantas peças daquele tipo foram concretadas. A desforma só com o concreto acima de 20 MPa (nota dos desenhos de forma).</p>
+      <form class="form-lanc" id="f-lanc">
+        <label>Data <input type="date" name="data" required></label>
+        <label>Segmento <select name="seg" required></select></label>
+        <label>Tipo de peça <select name="tipo" required></select></label>
+        <label>Quantidade <input type="number" name="qtd" min="1" step="1" required style="width:90px"></label>
+        <button class="btn" type="submit">Lançar</button>
+        <span class="resta" id="l-resta"></span>
+      </form>
+    </div>
+    <div class="card" style="margin-top:12px"><h2>Lançados hoje</h2><div class="scroll"><table id="t-hoje"></table></div></div>
+  </section>
+
+  <section id="tab-lanc" class="tab">
+    <div class="card">
+      <div class="filters">
+        <label class="muted">De <input type="date" id="l-de"></label>
+        <label class="muted">Até <input type="date" id="l-ate"></label>
+        <select id="l-seg"></select>
+        <span class="muted" id="l-count"></span>
+      </div>
+      <div class="scroll"><table id="t-lanc"></table></div>
+    </div>
+  </section>
+
+  <section id="tab-hist" class="tab so-cron">
+    <div class="card"><h2>Histórico de alterações <span class="muted" style="font-size:13px;font-weight:400">quem lançou, alterou ou excluiu, do mais novo ao mais antigo</span></h2>
+      <div class="scroll"><table id="t-hist"></table></div></div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+<script type="module" src="js/iniciar.js?v=2026.12.22j"></script>
+</body>
+</html>
