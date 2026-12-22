@@ -33,6 +33,10 @@ ARRANJOS = {"00015": ("01A", "1ª fase"), "00016": ("01A", "2ª fase"), "00017":
             "00018": ("01B", "1ª fase"), "00019": ("01B", "2ª fase"), "00020": ("02", "1ª fase"), "00021": ("02", "2ª fase"),
             "00022": ("03", "1ª fase"), "00023": ("03", "2ª fase"),
             "00202": ("04", "1ª fase"), "00203": ("04", "2ª fase"), "00204": ("04", "3ª fase"), "00205": ("04", "3ª fase")}
+# segmento 03 sem executivo emitido: as peças vêm dos arranjos do projeto BÁSICO (outra tipologia: PM-U, PM-LAJE...)
+PASTA_BSC = os.path.join(PASTA, "..", "..", "..", "01. PROJETOS BÁSICOS", "01. CIVIL", "02. SUPERESTRUTURA")
+BASICO_03 = {"ARJ-00008": "1ª etapa (básico)", "ARJ-00009": "2ª etapa (básico)", "ARJ-00010": "3ª etapa (básico)"}
+PASTA_LD = os.path.join(PASTA, "..", "..", "..", "04. LD - LISTA DE DOCUMENTOS")   # situação de cada desenho
 RAIO = 5000          # mm: rótulo fora da peça
 GAP_VISTA = 30000    # mm: separação entre vistas da mesma folha
 
@@ -40,6 +44,82 @@ GAP_VISTA = 30000    # mm: separação entre vistas da mesma folha
 def dwg_de(n):
     l = [f for f in glob.glob(os.path.join(PASTA, f"WS-F3-CON-ENG-GEN-CIV-DWG-{n}-*")) if f.lower().endswith(".dwg")]
     return max(l, key=os.path.getmtime) if l else None
+
+
+def dwg_basico(n):
+    l = [f for f in glob.glob(os.path.join(PASTA_BSC, f"WS-F3-CON-ENG-BSC-CIV-{n}-*")) if f.lower().endswith(".dwg")]
+    return max(l, key=os.path.getmtime) if l else None
+
+
+def familia_basico(nome):
+    return "Capitel" if "CAPITEL" in nome else "Viga" if re.match(r"PM-[UJ] ", nome) else "Laje"
+
+
+def pecas_basico_03(arqs, EST):
+    """Peças do segmento 03 pelos arranjos do básico: cada peça é um bloco com o nome do tipo ("PM-U 06"),
+    às vezes dentro de blocos anônimos (fileiras). Amarre: afim dos capitéis sobre as estacas "49-B"... do cadastro,
+    com o nome de cada capitel tirado das bolhas da malha (números em cima, letras à esquerda)."""
+    def folhas(e):
+        for v in e.virtual_entities():
+            if v.dxftype() != "INSERT": continue
+            if v.dxf.name.startswith("*"): yield from folhas(v)
+            else: yield v
+    def contorno(e):
+        ls = []
+        for v in e.virtual_entities():
+            if v.dxftype() == "INSERT":
+                c = contorno(v)
+                if c is not None: ls.append(c.exterior)
+            else: ls += [LineString(q) for q in segs(v)]
+        if not ls: return None
+        fs = [f for f in polygonize(unary_union(ls)) if f.area > 1e3]
+        if not fs: return None
+        u = unary_union(fs)
+        return Polygon(max(getattr(u, "geoms", [u]), key=lambda q: q.area).exterior)
+    vistos, pecas, nums, lets = set(), [], {}, {}
+    for arq, fase in arqs:
+        msp = ezdxf.readfile(arq).modelspace()
+        for t in msp.query("TEXT"):
+            x = t.dxf.text.strip()
+            if re.fullmatch(r"\d{2}", x): nums[x] = t.dxf.insert.x
+            elif re.fullmatch(r"[A-Z]", x): lets[x] = t.dxf.insert.y
+        for e in msp.query("INSERT"):
+            if e.dxf.name.startswith("EXE-EST"): continue
+            for f in ([e] if not e.dxf.name.startswith("*") else folhas(e)):
+                if not f.dxf.name.startswith("PM-"): continue
+                g = contorno(f)
+                if g is None: continue
+                k = (f.dxf.name, round(g.centroid.x / 10), round(g.centroid.y / 10))
+                if k in vistos: continue          # a 3ª etapa repete as peças das anteriores
+                vistos.add(k); pecas.append({"seg": "03", "fase": fase, "tipo": f.dxf.name, "familia": familia_basico(f.dxf.name), "basico": True, "g": g})
+    utm = {r[1]: (float(r[5]), float(r[6])) for r in EST if r[0] == "03" and r[5]}
+    A, B = [], []
+    for p in pecas:
+        if p["familia"] != "Capitel": continue
+        c = p["g"].centroid
+        nome = f"{min(nums, key=lambda n: abs(nums[n] - c.x))}-{min(lets, key=lambda l: abs(lets[l] - c.y))}"
+        if nome in utm: A.append([c.x, c.y, 1]); B.append(utm[nome])
+    if len(A) < 6: print("  segmento 03 (básico): capitéis sem estaca para amarrar"); return []
+    A, B = np.array(A), np.array(B); M, *_ = np.linalg.lstsq(A, B, rcond=None)
+    ERROS["03"] = float(np.hypot(*(A @ M - B).T).max())
+    for p in pecas: p["utm"] = [tuple(np.array([x, y, 1]) @ M) for x, y in p.pop("g").exterior.coords[:-1]]
+    print(f"  segmento 03 (básico): {len(pecas)} peças, amarradas em {len(A)} capitéis, erro máx. {ERROS['03']:.2f} m")
+    return pecas
+
+
+def situacao_ld():
+    """número do desenho -> (situação, última revisão) na Lista de Documentos mais recente (LDP .xlsx)"""
+    import openpyxl
+    l = glob.glob(os.path.join(PASTA_LD, "*.xlsx"))
+    if not l: return {}
+    ws = openpyxl.load_workbook(max(l, key=os.path.getmtime), read_only=True, data_only=True).worksheets[0]
+    rows = list(ws.iter_rows(values_only=True)); h = next(i for i, r in enumerate(rows) if "NUMERAÇÃO DO PROJETO" in r)
+    c = {k: rows[h].index(k) for k in ("NUMERAÇÃO DO PROJETO", "STATUS EMISSÃO PLANAVE", "ÚLTIMA REVISÃO EMITIDA")}
+    out = {}
+    for r in rows[h + 1:]:
+        m = re.search(r"CIV-DWG-(\d{5})$", str(r[c["NUMERAÇÃO DO PROJETO"]] or "").strip())
+        if m: out[m[1]] = (str(r[c["STATUS EMISSÃO PLANAVE"]] or "PENDENTE").replace("COSNTRU", "CONSTRU"), str(r[c["ÚLTIMA REVISÃO EMITIDA"]] or "").strip())
+    return out
 
 
 def converter(dwgs, tmp):
@@ -267,8 +347,11 @@ def main():
     dwgs = {n: dwg_de(n) for n in ARRANJOS}
     tmp = tempfile.mkdtemp(prefix="pm_planta_")
     try:
-        dxfs = converter([f for f in dwgs.values() if f], tmp)
+        sem_exe_03 = not any(dwgs[n] for n, (sg, _) in ARRANJOS.items() if sg == "03")
+        bsc = {n: dwg_basico(n) for n in BASICO_03} if sem_exe_03 else {}
+        dxfs = converter([f for f in [*dwgs.values(), *bsc.values()] if f], tmp)
         todas = []
+        if bsc: todas += pecas_basico_03([(dxfs[os.path.splitext(os.path.basename(f))[0].upper()], BASICO_03[n]) for n, f in bsc.items() if f], EST)
         for n, f in dwgs.items():
             if not f: continue
             nome = os.path.splitext(os.path.basename(f))[0].upper()
@@ -331,17 +414,36 @@ def main():
         p["pts"] = [loc(*q) for q in p.pop("utm")]
         p["cx"] = sum(q[0] for q in p["pts"]) / len(p["pts"]); p["cy"] = sum(q[1] for q in p["pts"]) / len(p["pts"])
         grupos[(p["seg"], p["tipo"])].append(p)
+    # peças do básico (03) não entram nas do executivo vizinho: a junta do básico não é a do executivo
+    exe = unary_union([Polygon(p["pts"]).buffer(0) for p in todas if not p.get("basico")])
+    for p in todas:
+        if not p.get("basico"): continue
+        g = Polygon(p["pts"]).buffer(0); r = g.difference(exe)
+        if r.area < g.area * 0.999:
+            r = max(getattr(r, "geoms", [r]), key=lambda q: q.area) if not r.is_empty else r
+            p["pts"] = [] if r.is_empty or r.area < 0.3 * g.area else [(round(x, 2), round(y, 2)) for x, y in r.exterior.coords[:-1]]
+    for l in grupos.values(): l[:] = [p for p in l if p["pts"]]
     pecas = []
     for (seg, tipo), l in sorted(grupos.items()):
         for k, p in enumerate(sorted(l, key=lambda p: (round(p["cx"]), p["cy"])), 1):
-            pecas.append({"id": f"{seg}-{tipo}-{k:03d}", "seg": seg, "fase": p["fase"], "tipo": tipo, "pts": p["pts"]})
+            pecas.append({"id": f"{seg}-{tipo.replace(' ', '')}-{k:03d}", "seg": seg, "fase": p["fase"], "tipo": tipo, "pts": p["pts"],
+                          **({"familia": p["familia"], "basico": True} if p.get("basico") else {})})
 
     # concreto moldado no local (juntas, pontas de viga, bordas): o contorno da laje fechando os vãos de até 2,4 m
     # entre as peças; vai por baixo das peças, que ficam por cima
     uni = unary_union([Polygon(p["pts"]).buffer(0) for p in pecas])
     moldado = uni.buffer(1.2, join_style=2, mitre_limit=3).buffer(-1.2, join_style=2, mitre_limit=3)
     moldado = [Polygon(g.exterior).simplify(0.05) for g in getattr(moldado, "geoms", [moldado]) if g.area > 5]
-    contorno = [[[round(x, 2), round(y, 2)] for x, y in list(g.exterior.coords)[:-1]] for g in moldado]
+    # cada pedaço de moldado vai para o segmento das peças em volta (filtro por segmento não mostra o do vizinho)
+    zona, livre = {}, unary_union(moldado)
+    for sg in sorted({p["seg"] for p in pecas}):
+        z = unary_union([Polygon(p["pts"]).buffer(0) for p in pecas if p["seg"] == sg]).buffer(1.3, join_style=2)
+        zona[sg] = livre.intersection(z); livre = livre.difference(z)
+    contorno = []
+    for sg, g in zona.items():
+        for q in getattr(g, "geoms", [g]):
+            if q.geom_type == "Polygon" and q.area > 0.5:
+                contorno.append({"seg": sg, "pts": [[round(x, 2), round(y, 2)] for x, y in list(q.simplify(0.05).exterior.coords)[:-1]]})
 
     # cais existente preenchido: no fundo (js/dados/fundo.js) ele é só linha e, vazio, parece um vão entre ele e a laje.
     # As faces fechadas pelas linhas do fundo ligadas ao cais (as que contêm um ponto no meio dele), fora da laje
@@ -351,7 +453,7 @@ def main():
     tabela = json.loads(open(PECAS, encoding="utf-8").read().split("window.PECAS = ", 1)[1].rstrip().rstrip(";"))
     esperado = collections.Counter()
     for q in tabela["quantidades"]: esperado[(q["seg"], q["tipo"])] += q["qtd"]
-    achado = collections.Counter((p["seg"], p["tipo"]) for p in pecas)
+    achado = collections.Counter((p["seg"], p["tipo"]) for p in pecas if not p.get("basico"))
     dif = {f"{k[0]} {k[1]}": (achado[k], esperado[k]) for k in set(esperado) | set(achado) if achado[k] != esperado[k]}
     print(f"{len(pecas)} peças desenhadas de {sum(esperado.values())} na tabela; diferenças (desenhadas, tabela): {dif or 'nenhuma'}")
 
@@ -377,7 +479,15 @@ def main():
     for nome, pts in lets.items():
         a = np.array(pts); v = float(np.median(a[:, 1]))
         eixos.append(["l", nome, round(umin, 2), round(v, 2), round(umax, 2), round(v, 2)])
-    dados = {"origem": [E0, N0], "ang": th, "estacas": est, "eixos": eixos, "moldado": contorno, "existente": existente, "pecas": pecas, "diferencas": dif, "erro_amarre": {k: round(v, 2) for k, v in ERROS.items()}}
+    # situação de cada desenho de arranjo (cores "por projeto" na planta)
+    ld = situacao_ld(); projetos = []
+    for n, (sg, fase) in ARRANJOS.items():
+        st, rev = ld.get(n, ("PENDENTE", ""))
+        if dwgs[n]: rev = os.path.splitext(os.path.basename(dwgs[n]))[0].rsplit("-", 1)[1]
+        projetos.append({"seg": sg, "fase": fase, "dwg": f"DWG-{n}", "rev": rev if dwgs[n] else "", "situacao": st if dwgs[n] else "PENDENTE"})
+    for n, f in bsc.items():
+        if f: projetos.append({"seg": "03", "fase": BASICO_03[n], "dwg": "BSC-" + n, "rev": os.path.splitext(f)[0].rsplit("-", 1)[1], "situacao": "BÁSICO"})
+    dados = {"origem": [E0, N0], "ang": th, "estacas": est, "eixos": eixos, "moldado": contorno, "existente": existente, "pecas": pecas, "projetos": projetos, "diferencas": dif, "erro_amarre": {k: round(v, 2) for k, v in ERROS.items()}}
     with open(SAIDA, "w", encoding="utf-8") as fh:
         fh.write("/* Gerado por ferramentas/gerar_planta.py a partir dos DWGs de arranjo. Não edite à mão.\n"
                  "   pts em metros no sistema da planta: u = (E-E0)cos(ang) + (N-N0)sin(ang); v = (E-E0)sin(ang) - (N-N0)cos(ang)  (o mesmo sistema da planta das estacas) */\n")
