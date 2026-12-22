@@ -73,7 +73,7 @@
     const tot = soma((l) => l.qtd), conc = soma((l) => Math.min(F[l.k] || 0, l.qtd));
     const pTot = soma((l) => l.qtd * (l.peso || 0)), pConc = soma((l) => Math.min(F[l.k] || 0, l.qtd) * (l.peso || 0));
     const vTot = soma((l) => l.qtd * (l.volume || 0)), vConc = soma((l) => Math.min(F[l.k] || 0, l.qtd) * (l.volume || 0));
-    const desde = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10), chaves = new Set(ls.map((l) => l.k));
+    const desde = new Date(new Date(hoje()) - 6 * 864e5).toISOString().slice(0, 10), chaves = new Set(ls.map((l) => l.k));
     const sem = Object.values(itens).filter((i) => i.data >= desde && chaves.has(`${i.seg}|${i.tipo}`));
     const semN = sem.reduce((s, i) => s + (+i.qtd || 0), 0), semP = sem.reduce((s, i) => s + (+i.qtd || 0) * (P.tipos[i.tipo]?.peso || 0), 0);
     const nBas = basicas().filter((b) => !filtro.fam || b.familia === filtro.fam).reduce((t, b) => t + b.qtd, 0);
@@ -540,7 +540,7 @@
     const arr = lista().filter((i) => (!v || i.seg === v) && (!de || i.data >= de) && (!ate || i.data <= ate));
     $("#l-count").textContent = `${arr.length} lançamento(s) · ${fmt(arr.reduce((s, i) => s + (+i.qtd || 0), 0))} peças`;
     $("#t-lanc").innerHTML = tabelaLanc(arr);
-    $("#t-hoje").innerHTML = tabelaLanc(lista().filter((i) => (i.criadoEm || "").slice(0, 10) === new Date().toISOString().slice(0, 10) || i.data === hoje()));
+    $("#t-hoje").innerHTML = tabelaLanc(lista().filter((i) => (i.criadoEm && new Date(i.criadoEm).toLocaleDateString("sv-SE") === hoje()) || i.data === hoje()));
   }
   ["#l-seg", "#l-de", "#l-ate"].forEach((s) => $(s).addEventListener("change", renderLanc));
   document.addEventListener("click", async (ev) => {
