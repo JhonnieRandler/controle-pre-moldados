@@ -499,3 +499,11 @@ button.btn.ic svg{width:16px;height:16px;flex:none}
 #eq-lista{overflow-x:auto}
 #t-estacas .neg{color:var(--bad);font-weight:600}#t-estacas .pos{color:var(--warn,#c47f17);font-weight:600}
 #t-ensaios .tag-PDA{color:#e0413a}#t-ensaios .tag-PCE{color:#d63cc8}
+
+/* planta dos pré-moldados */
+.pl-leg{font-size:12px;margin-top:6px}.pl-leg i{display:inline-block;width:11px;height:11px;border:1px solid var(--pl-segL);border-radius:2px;vertical-align:-1px;margin:0 3px 0 8px}
+#planta polygon:hover{stroke:var(--ink);stroke-width:.15}
+.pl-malha line{stroke:#d0454c;stroke-width:.6;stroke-dasharray:6 2 1 2;vector-effect:non-scaling-stroke;opacity:.7}
+.pl-malha circle{fill:var(--pl-papel);stroke:var(--pl-tinta);stroke-width:.15}
+.pl-malha text{font-size:1.7px;text-anchor:middle;dominant-baseline:central;fill:var(--pl-tinta);font-weight:600}
+.pl-moldado polygon{fill:#a3abb5;stroke:var(--pl-tinta);stroke-width:.08}

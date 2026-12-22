@@ -2,7 +2,7 @@
    Cadastro: window.PECAS (js/dados/pecas.js, gerado dos desenhos de arranjo e de forma).
    Lançamentos: window.PM.itens = { id: { id, seg, tipo, qtd, data, por, porNome, criadoEm } }, ao vivo do Firebase.
    Fabricação por contagem: cada lançamento diz quantas peças de um tipo, num segmento, foram concretadas num dia.
-   (A peça individual, com posição na planta, entra com a montagem.) */
+   Planta: window.PLANTA (js/dados/planta.js), contorno de cada peça; a cor é o andamento do tipo no segmento. */
 (function () {
   const P = window.PECAS, PM = window.PM, SES = window.SESSAO || {};
   const $ = (s) => document.querySelector(s);
@@ -86,6 +86,105 @@
           <td class="so-lanca">${f > 0 ? `<button class="btn sec sm" data-lancar="${esc(l.k)}">Lançar</button>` : ""}</td></tr>`;
       }).join("") + "</tbody>";
   }
+  /* ---------- planta ---------- */
+  // Contorno de cada peça tirado dos DWGs de arranjo (window.PLANTA, ferramentas/gerar_planta.py), em metros.
+  // A fabricação é por contagem: a cor diz quanto do TIPO já foi concretado no segmento, não qual peça.
+  const PL = window.PLANTA, svgNS = "http://www.w3.org/2000/svg";
+  const MP = { vb: null, base: null, chave: "" };
+  const famDe = (tipo) => P.tipos[tipo]?.familia || (+tipo.match(/\d+/)[0] < 100 ? "Capitel" : +tipo.match(/\d+/)[0] < 200 ? "Viga" : "Laje");
+  const COR_FAM = { Capitel: "#e7d7bb", Viga: "#d3deec", Laje: "#e4e8ed" };
+  function renderPlanta() {
+    if (!PL) return;
+    const F = feitas();
+    // capitéis e vigas por baixo, lajes por cima (semitransparentes): juntas formam a laje pronta
+    const ps = PL.pecas.filter((p) => (!filtro.seg || p.seg === filtro.seg) && (!filtro.fam || famDe(p.tipo) === filtro.fam))
+      .sort((a, b) => FAMS.indexOf(famDe(a.tipo)) - FAMS.indexOf(famDe(b.tipo)));
+    const xs = [], ys = [];
+    for (const p of ps) for (const [x, y] of p.pts) { xs.push(x); ys.push(y); }
+    if (!filtro.seg && $("#pl-malha").checked) for (const e of PL.eixos) { xs.push(e[2] - 3, e[4]); ys.push(e[3] - 3, e[5]); }
+    const caixa = xs.length ? { x: Math.min(...xs) - 4, y: Math.min(...ys) - 4, w: Math.max(...xs) - Math.min(...xs) + 8, h: Math.max(...ys) - Math.min(...ys) + 8 } : { x: 0, y: 0, w: 10, h: 10 };
+    const chave = `${filtro.seg}|${filtro.fam}`;
+    if (chave !== MP.chave || !MP.vb) { MP.vb = { ...caixa }; MP.chave = chave; }
+    MP.base = caixa;
+    const est = $("#pl-estacas").checked ? PL.estacas.filter((e) => !filtro.seg || e[0] === filtro.seg)
+      .map((e) => `<circle cx="${e[3]}" cy="${e[4]}" r="${e[2] === "R" ? 0.2 : 0.35}"/>`).join("") : "";
+    const pol = ps.map((p) => {
+      const l = LINHAS.get(`${p.seg}|${p.tipo}`), c = Math.min(F[`${p.seg}|${p.tipo}`] || 0, l?.qtd || 0), n = l?.qtd || 0;
+      const cor = n && c >= n ? "var(--pl-cura)" : c ? "var(--pl-arr)" : COR_FAM[famDe(p.tipo)];
+      return `<polygon data-id="${p.id}"${famDe(p.tipo) === "Laje" ? ' fill-opacity=".72"' : ""} points="${p.pts.map((q) => q.join(",")).join(" ")}" fill="${cor}"><title>${p.id} · ${esc(p.fase)} · ${fmt(c)} de ${fmt(n)} ${esc(p.tipo)} concretadas no ${p.seg}</title></polygon>`;
+    }).join("");
+    // malha: linhas traço-ponto e bolhas com o nome do eixo (números em cima, letras à esquerda)
+    const malha = $("#pl-malha").checked ? PL.eixos.map(([t, nome, x1, y1, x2, y2]) => {
+      const bx = t === "n" ? x1 : x1 - 1.9, by = t === "n" ? y1 - 1.9 : y1;
+      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><circle cx="${bx}" cy="${by}" r="1.8"/><text x="${bx}" y="${by}">${esc(nome)}</text>`;
+    }).join("") : "";
+    // cais e terminal existente (js/dados/fundo.js, o mesmo fundo da planta das estacas), UTM -> planta por matriz
+    let cais = "";
+    const FC = window.FUNDO_CAIS;
+    if (FC && $("#pl-cais").checked) {
+      const c = Math.cos(PL.ang), s = Math.sin(PL.ang), dx = FC.E0 - PL.origem[0], dy = FC.N0 - PL.origem[1];
+      const m = [c, s, s, -c, c * dx + s * dy, s * dx - c * dy].map((v) => +v.toFixed(6)).join(" ");
+      cais = `<g transform="matrix(${m})" fill="none" stroke="var(--muted)" vector-effect="non-scaling-stroke" pointer-events="none">
+        <path d="${FC.d}" stroke-width="0.6" opacity="0.45" vector-effect="non-scaling-stroke"/>${FC.pen ? `<path d="${FC.pen}" stroke-width="0.5" opacity="0.25" vector-effect="non-scaling-stroke"/>` : ""}</g>`;
+    }
+    $("#mapa-svg").innerHTML = `<svg id="planta" xmlns="${svgNS}" viewBox="${MP.vb.x} ${MP.vb.y} ${MP.vb.w} ${MP.vb.h}" preserveAspectRatio="xMidYMid meet"
+      style="height:auto;min-height:260px;max-height:70vh;aspect-ratio:${Math.max(1.2, caixa.w / caixa.h).toFixed(2)}">
+      ${cais}
+      <g class="pl-moldado" pointer-events="none">${filtro.fam ? "" : (PL.moldado || []).map((r) => `<polygon points="${r.map((q) => q.join(",")).join(" ")}"/>`).join("")}</g>
+      <g class="pl-malha" pointer-events="none">${malha}</g>
+      <g class="pl-est" fill="var(--pl-naoIni)" pointer-events="none">${est}</g>
+      <g class="pl-pecas" stroke="var(--pl-tinta)" stroke-width="0.07">${pol}</g></svg>`;
+    $("#pl-leg").innerHTML = `${filtro.fam ? "" : `<i style="background:${COR_FAM.Capitel}"></i>Capitel <i style="background:${COR_FAM.Viga}"></i>Viga <i style="background:${COR_FAM.Laje}"></i>Laje · `}`
+      + `${filtro.fam ? "" : `<i style="background:#a3abb5"></i>moldado no local · `}`
+      + `<i style="background:var(--pl-arr)"></i>tipo em concretagem <i style="background:var(--pl-cura)"></i>tipo todo concretado · ${fmt(ps.length)} peças desenhadas`
+      + (Object.keys(PL.diferencas).length ? ` · desenho × tabela: ${Object.entries(PL.diferencas).map(([k, [a, b]]) => `${esc(k)} ${a}/${b}`).join(", ")}` : "");
+    ligarGestos($("#planta"));
+  }
+  function ligarGestos(svg) {
+    const aplica = () => svg.setAttribute("viewBox", `${MP.vb.x} ${MP.vb.y} ${MP.vb.w} ${MP.vb.h}`);
+    const ponto = (cx, cy, v) => { const r = svg.getBoundingClientRect(), k = Math.max(v.w / r.width, v.h / r.height);
+      const ox = (r.width - v.w / k) / 2, oy = (r.height - v.h / k) / 2;
+      return { x: v.x + (cx - r.left - ox) * k, y: v.y + (cy - r.top - oy) * k, k, ox, oy, r }; };
+    const limita = (w) => Math.min(MP.base.w * 1.2, Math.max(MP.base.w / 60, 3, w));
+    svg.addEventListener("wheel", (ev) => {
+      ev.preventDefault();
+      const v = MP.vb, p = ponto(ev.clientX, ev.clientY, v), w = limita(v.w * (ev.deltaY < 0 ? 0.8 : 1.25)), h = w * (v.h / v.w);
+      MP.vb = { x: p.x - (p.x - v.x) * (w / v.w), y: p.y - (p.y - v.y) * (h / v.h), w, h }; aplica();
+    }, { passive: false });
+    const dedos = new Map(); let arr = null, pin = null;
+    const meio = () => { const [a, b] = [...dedos.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; };
+    svg.addEventListener("pointerdown", (ev) => {
+      if (ev.pointerType === "mouse" && ev.button !== 0) return;
+      ev.preventDefault(); dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (dedos.size === 1) { arr = { x: ev.clientX, y: ev.clientY, vb: { ...MP.vb }, k: ponto(ev.clientX, ev.clientY, MP.vb).k, moveu: false }; return; }
+      arr = null; const m = meio(); pin = { d0: m.d, v0: { ...MP.vb }, p: ponto(m.x, m.y, MP.vb) };
+      for (const id of dedos.keys()) try { svg.setPointerCapture(id); } catch (e) {}
+    });
+    svg.addEventListener("pointermove", (ev) => {
+      if (!dedos.has(ev.pointerId)) return;
+      dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (pin) { if (dedos.size < 2) return;
+        const m = meio(), v0 = pin.v0, w = limita(v0.w * pin.d0 / m.d), h = w * (v0.h / v0.w), k = pin.p.k * w / v0.w;
+        MP.vb = { x: pin.p.x - (m.x - pin.p.r.left - pin.p.ox) * k, y: pin.p.y - (m.y - pin.p.r.top - pin.p.oy) * k, w, h }; aplica(); return; }
+      if (!arr) return; const dx = ev.clientX - arr.x, dy = ev.clientY - arr.y;
+      if (!arr.moveu && Math.hypot(dx, dy) < (ev.pointerType === "mouse" ? 4 : 8)) return;
+      if (!arr.moveu) { arr.moveu = true; try { svg.setPointerCapture(ev.pointerId); } catch (e) {} svg.classList.add("arrastando"); }
+      MP.vb = { ...arr.vb, x: arr.vb.x - dx * arr.k, y: arr.vb.y - dy * arr.k }; aplica();
+    });
+    const solta = (ev, toque) => {
+      dedos.delete(ev.pointerId);
+      if (pin) { if (!dedos.size) pin = null; arr = null; return; }
+      if (toque && arr && !arr.moveu) { const g = ev.target.closest("polygon[data-id]"); $("#pl-info").textContent = g ? g.querySelector("title").textContent : ""; }
+      arr = null; svg.classList.remove("arrastando");
+    };
+    svg.addEventListener("pointerup", (ev) => solta(ev, true));
+    svg.addEventListener("pointercancel", (ev) => solta(ev, false));
+  }
+  if (PL) {
+    $("#pl-estacas").onchange = $("#pl-malha").onchange = $("#pl-cais").onchange = renderPlanta;
+    $("#pl-tudo").onclick = () => { MP.vb = null; MP.chave = ""; renderPlanta(); };
+  } else $("#planta-card").hidden = true;
+
   $("#t-tipos").addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-lancar]"); if (!b) return;
     const [seg, tipo] = b.dataset.lancar.split("|");
@@ -178,7 +277,7 @@
     $("#fonte").textContent = [`${fmt(tot)} peças nos arranjos emitidos`, `${Object.keys(itens).length} lançamentos`,
       ult ? `último em ${new Date(ult).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}` : "nenhuma peça concretada ainda"].join(" · ");
   }
-  function render() { renderFonte(); renderPainel(); preencherTipos(); atualizarResta(); renderLanc(); }
+  function render() { renderFonte(); renderPainel(); renderPlanta(); preencherTipos(); atualizarResta(); renderLanc(); }
   window.aoAtualizar = (novo) => { itens = novo; render(); if (aba === "hist") renderHist(); };
   render();
 })();

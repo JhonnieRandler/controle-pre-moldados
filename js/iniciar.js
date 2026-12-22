@@ -46,6 +46,8 @@ async function iniciar() {
   aviso("Carregando dados do Firebase…");
   const E = await import("../firebase/premoldados.js");
   await script(comV("js/dados/pecas.js"));
+  await script(comV("js/dados/planta.js"));
+  await script(comV("js/dados/fundo.js"));
   const autor = { email: ses.email, nome: ses.nome || ses.nomeGoogle || null };
   // PM.gravar é o único caminho de gravação do app (nos testes, troque por uma função que não grava)
   window.PM = { E, edicao, verCron, lanca, autor, gravar: (id, novo, antes) => E.gravar(id, novo, antes, autor) };

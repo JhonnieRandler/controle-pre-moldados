@@ -9,13 +9,13 @@
 <link rel="icon" type="image/svg+xml" href="img/logo.svg">
 <!-- versão dos arquivos: ao publicar uma alteração, troque o número em todos os lugares desta página -->
 <script type="importmap">{"imports":{
-  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.22j",
-  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.22j",
-  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.22j",
-  "./firebase/premoldados.js":"./firebase/premoldados.js?v=2026.12.22j"}}</script>
+  "./firebase/firebase-init.js":"./firebase/firebase-init.js?v=2026.12.22p",
+  "./firebase/controles.js":"./firebase/controles.js?v=2026.12.22p",
+  "./firebase/conta.js":"./firebase/conta.js?v=2026.12.22p",
+  "./firebase/premoldados.js":"./firebase/premoldados.js?v=2026.12.22p"}}</script>
 <!-- tema salvo (mesma chave dos outros controles) -->
 <script>try { const t = localStorage.getItem("dragagem.tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="css/app.css?v=2026.12.22j">
+<link rel="stylesheet" href="css/app.css?v=2026.12.22p">
 <style>
   /* só deste controle */
   body:not([data-lanca-pm="1"]) .so-lanca{display:none !important}
@@ -33,7 +33,7 @@
      Dados: Firebase, controles/premoldados. Cadastro das peças: js/dados/pecas.js (gerado dos desenhos de arranjo). -->
 <body>
 <div id="carregando" class="carregando"></div>
-<script src="js/esqueleto.js?v=2026.12.22j"></script>
+<script src="js/esqueleto.js?v=2026.12.22p"></script>
 <header>
   <div class="marca">
     <!-- logo: capitel e vigas pré-moldadas sobre estacas (cores do tema; o mesmo desenho está em img/logo.svg) -->
@@ -64,6 +64,19 @@
     </div>
     <div class="grid kpis" id="kpis"></div>
     <div id="avisos" style="margin-top:12px"></div>
+    <div class="card" style="margin-top:12px" id="planta-card">
+      <div class="planta-topo"><h2>Planta <span class="muted" style="font-size:13px;font-weight:400">contornos dos desenhos de arranjo</span></h2>
+        <div class="planta-ctl">
+          <label><input type="checkbox" id="pl-malha" checked> Malha</label>
+          <label><input type="checkbox" id="pl-cais" checked> Cais ao fundo</label>
+          <label><input type="checkbox" id="pl-estacas"> Estacas</label>
+          <button type="button" class="btn sec sm" id="pl-tudo">Ver tudo</button>
+          <span class="muted dica so-mouse">Roda do mouse: zoom · arrastar: mover</span><span class="muted dica so-toque">Pinça: zoom · arrastar: mover</span>
+        </div></div>
+      <div id="mapa-svg"></div>
+      <div class="pl-leg muted" id="pl-leg"></div>
+      <div class="muted" id="pl-info" style="margin-top:4px;min-height:1.4em"></div>
+    </div>
     <div class="card" style="margin-top:12px"><h2>Por segmento e família</h2><div class="scroll" id="t-resumo"></div></div>
     <div class="card" style="margin-top:12px"><h2>Por tipo de peça <span class="muted" style="font-size:13px;font-weight:400">quantidades do desenho de arranjo</span></h2>
       <div class="scroll" style="max-height:65vh"><table id="t-tipos"></table></div></div>
@@ -103,6 +116,6 @@
   </section>
 </main>
 <div class="toast" id="toast"></div>
-<script type="module" src="js/iniciar.js?v=2026.12.22j"></script>
+<script type="module" src="js/iniciar.js?v=2026.12.22p"></script>
 </body>
 </html>

@@ -6,6 +6,7 @@ Mesma base dos outros controles: Firebase `otws-csd`, login Google, coleção `a
 - **Cadastro das peças:** `js/dados/pecas.js`, gerado por `python ferramentas/gerar_pecas.py` a partir dos PDFs do projeto
   executivo (quantidades dos desenhos de **arranjo**; peso, volume e área de forma dos desenhos de **forma**). Rode de novo
   quando sair revisão. Divergências conhecidas entre forma e arranjo ficam em `DIVERGENCIAS` no script (vale o arranjo).
+- **Planta:** `js/dados/planta.js`, gerado por `python ferramentas/gerar_planta.py` dos DWGs de arranjo (precisa do ODA File Converter, `ezdxf`, `shapely` e `numpy`). Cada rótulo PM do desenho vira uma peça; o contorno vem do bloco do Revit da peça (o tipo está no nome do bloco) ou, se a peça está em linhas soltas, das linhas em volta do rótulo. A peça é levada para a planta pelos cruzamentos dos eixos com as estacas do cadastro (`../estacas/js/dados/cadastro.js`) e, no 01A e no 02, ajustada pelos capitéis sobre as estacas. Rode depois do `gerar_pecas.py`: ele confere as quantidades com a tabela do arranjo.
 - **Fabricação:** por contagem — cada lançamento diz quantas peças de um tipo, num segmento, foram concretadas num dia
   (`controles/premoldados/fabricacao/concretagem`). Histórico em `controles/premoldados/historico` (só acrescenta).
 - **Quem lança:** administrador e Produção com a marcação **Pré-moldados** (`acessos/{e-mail}.pode`). Quem só tem essa
