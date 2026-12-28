@@ -328,10 +328,9 @@
   // botões Hoje e Ontem ao lado de um campo de data
   const chipsData = (inp) => {
     if (inp.dataset.chips) return; inp.dataset.chips = "1";
-    const ontem = new Date(Date.now() - 864e5).toLocaleDateString("sv-SE");
     const w = document.createElement("span"); w.className = "chips-data";
-    w.innerHTML = `<button type="button" class="btn sec sm" data-d="${hoje()}">Hoje</button><button type="button" class="btn sec sm" data-d="${ontem}">Ontem</button>`;
-    w.onclick = (ev) => { const b = ev.target.closest("button"); if (!b) return; inp.value = b.dataset.d; inp.dispatchEvent(new Event("change")); };
+    w.innerHTML = `<button type="button" class="btn sec sm" data-d="0">Hoje</button><button type="button" class="btn sec sm" data-d="-1">Ontem</button>`;
+    w.onclick = (ev) => { const b = ev.target.closest("button"); if (!b) return; inp.value = somaDias(hoje(), +b.dataset.d); inp.dispatchEvent(new Event("change")); };
     inp.insertAdjacentElement("afterend", w);
   };
 
@@ -719,9 +718,26 @@
   // só a aba aberta é desenhada; as outras, quando a pessoa entra nelas (irPara chama render)
   const POR_ABA = { painel: [renderPainel, renderPlanta], lancar: [preencherTipos, atualizarResta, renderLanc], lanc: [renderLanc] };
   function render() { renderFonte(); for (const f of POR_ABA[aba] || []) f(); renderRel(); }
-  const reabrir = () => { if ($("#dlg").open && VX.id) VX.abrir(VX.id); };   // ficha aberta acompanha o estoque e os apoios
+  // ficha aberta acompanha o estoque e os apoios, sem trocar a data que a pessoa já escolheu
+  const reabrir = () => {
+    if (!$("#dlg").open || !VX.id) return;
+    const data = $("#vx-data")?.value; VX.abrir(VX.id);
+    const d = $("#vx-data"); if (d && data && d.value !== data) { d.value = data; d.dispatchEvent(new Event("change")); }
+  };
+  // página aberta de um dia para o outro: o que ainda estava em "hoje" acompanha o dia novo
+  let diaAberto = hoje();
+  const virarDia = () => {
+    const hj = hoje(); if (hj === diaAberto) return;
+    for (const d of [f.data, $("#vx-data")]) if (d) { d.max = hj; if (d.value === diaAberto) { d.value = hj; d.dispatchEvent(new Event("change")); } }
+    diaAberto = hj; render();
+  };
+  setInterval(virarDia, 60000);
+  document.addEventListener("visibilitychange", virarDia);
   window.aoAtualizar = (novo) => { itens = novo; render(); reabrir(); if (aba === "hist") renderHist(); };
   window.aoMontagem = (novo) => { mont = novo; render(); reabrir(); };
-  window.aoArrasadas = (novo) => { arras = novo; reabrir(); };
+  window.aoArrasadas = (novo) => {   // chega a cada apontamento de qualquer estaca: só interessa se mudou um apoio da peça aberta
+    const antes = arras, p = PL.pecas.find((x) => x.id === VX.id); arras = novo;
+    if ((p?.apoio || []).some((id) => antes.get(id) !== novo.get(id))) reabrir();
+  };
   render();
 })();
