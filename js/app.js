@@ -152,7 +152,7 @@
   const liberacaoDe = (p) => p.basico ? { sit: "BÁSICO", docs: [] } : (PL.liberacao || {})[`${p.seg}|${p.tipo}`] || { sit: "PENDENTE", docs: [] };
   const docTxt = (d) => `${d.papel} ${d.dwg}${d.rev ? " rev. " + d.rev : ""}: ${(SIT[d.situacao]?.nome || d.situacao).toLowerCase()}${d.pln ? ` (Planave ${d.pln.toLowerCase()}${d.data ? " " + d.data : ""}; Wosniak ${d.wos})` : ""}`;
   // desenho da planta (peças, concreto in loco, malha, nomes, cais e estacas) no recorte op.segOk/op.fam;
-  // F: concretadas por segmento|tipo. Devolve o miolo do SVG e a extensão das peças, ou null se nada no recorte.
+  // F: concretadas por segmento|tipo; op.ate: montagens só até a data (relatório). Devolve o miolo do SVG e a extensão das peças, ou null se nada no recorte.
   function desenhoPlanta(pal, F, op) {
     const segOk = op.segOk;
     // capitéis e vigas por baixo, lajes por cima (semitransparentes): juntas formam a laje pronta
@@ -199,7 +199,7 @@
       + fora.map((p) => `<polygon points="${p.pts.map((q) => q.join(",")).join(" ")}" style="fill:${COR_FAM[famP(p)]}"/>`).join("") + "</g>";
     o += `<g class="pl-pecas" style="stroke:${pal.tinta}" stroke-width="0.07">` + ps.map((p) => {
       const l = LINHAS.get(`${p.seg}|${p.tipo}`), n = l?.qtd || 0, c = Math.min(F[`${p.seg}|${p.tipo}`] || 0, n), lb = liberacaoDe(p);
-      const cor = op.cores === "projeto" ? SIT[lb.sit]?.cor || SIT.PENDENTE.cor : mont[p.id] ? MONT : n && c >= n ? pal.cura : c ? pal.arr : COR_FAM[famP(p)];
+      const cor = op.cores === "projeto" ? SIT[lb.sit]?.cor || SIT.PENDENTE.cor : mont[p.id] && (!op.ate || mont[p.id].data <= op.ate) ? MONT : n && c >= n ? pal.cura : c ? pal.arr : COR_FAM[famP(p)];
       const tit = p.basico ? `${p.tipo} · ${esc(p.fase)} · projeto básico (${esc((PL.projetos || []).find((q) => q.seg === p.seg && q.fase === p.fase)?.dwg || "BSC-ARJ")}), executivo ainda não emitido` : `${p.id} · ${esc(p.fase)} · ${fmt(c)} de ${fmt(n)} ${esc(p.tipo)} concretadas no ${p.seg}`;
       return `<polygon data-id="${p.id}"${famP(p) === "Laje" ? ' fill-opacity=".72"' : ""}${p.basico && op.cores !== "projeto" ? ' stroke-dasharray="0.3 0.2"' : ""} points="${p.pts.map((q) => q.join(",")).join(" ")}" style="fill:${cor}"><title>${tit}&#10;Para fabricar: ${esc(SIT[lb.sit]?.nome || lb.sit)}${lb.docs.map((d) => "&#10;· " + esc(docTxt(d))).join("")}</title></polygon>`;
     }).join("") + "</g>";
@@ -622,7 +622,7 @@
     const barra = (a, b, alta) => `<div class="rf-barra${alta ? " alta" : ""}"><i style="width:${Math.min(100, pct(a, b))}%"></i></div>`;
     const recorte = [nomeRecorte(), filtro.fam ? PLURAL[filtro.fam] : "Todas as peças"].join(" · ");
     // planta enquadrada num retângulo fixo (sem zoom), na paleta clara
-    const W = 980, H = 500, d = desenhoPlanta(PAL_CLARO, F, { id: "rf", segOk, fam: filtro.fam, malha: true, cais: $("#rel-fundo").checked, estacas: false });
+    const W = 980, H = 500, d = desenhoPlanta(PAL_CLARO, F, { id: "rf", ate: ref, segOk, fam: filtro.fam, malha: true, cais: $("#rel-fundo").checked, estacas: false });
     let planta = "";
     if (d) { let { x, y, w, h } = caixaRecorte(d.ext, true); const ar = W / H;
       if (w / h < ar) { const nw = h * ar; x -= (nw - w) / 2; w = nw; } else { const nh = w / ar; y -= (nh - h) / 2; h = nh; }
@@ -652,7 +652,7 @@
           <div class="rf-card rf-planta"><div class="rf-card-t"><h3>Planta dos pré-moldados</h3><span class="rf-chip">${esc(recorte)}</span></div>
             ${planta || '<div class="rf-vazio">Nada no recorte</div>'}
             <div class="rf-leg">${filtro.fam ? "" : FAMS.map((fa) => `<span><i class="q" style="background:${COR_FAM[fa]};border:1px solid #8a9bb4"></i>${NOME_FAM[fa]}</span>`).join("") + `<span><i class="q" style="background:${MOLDADO};border:1px solid #8a9bb4"></i>Concreto in loco</span>`}
-              <span><i class="q" style="background:${PAL_CLARO.arr};border:1px solid #8a9bb4"></i>Tipo em concretagem</span><span><i class="q" style="background:${PAL_CLARO.cura};border:1px solid #8a9bb4"></i>Tipo todo concretado</span></div>
+              <span><i class="q" style="background:${PAL_CLARO.arr};border:1px solid #8a9bb4"></i>Tipo em concretagem</span><span><i class="q" style="background:${PAL_CLARO.cura};border:1px solid #8a9bb4"></i>Tipo todo concretado</span><span><i class="q" style="background:${MONT};border:1px solid #8a9bb4"></i>Peça montada</span></div>
           </div>
           <div class="rf-segs">${segs}</div>
         </div>
