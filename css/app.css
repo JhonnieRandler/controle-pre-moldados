@@ -181,8 +181,6 @@ header .logo .ll{stroke:var(--brand-ink)}
 .vx-tab td,.vx-tab th{font-size:12px}
 @media (max-width:640px){.vx-wrap{height:48vh}.vx-acoes{margin-left:0}}
 /* ---------- armação (tramos) ---------- */
-.faixaVerComo{position:sticky;top:0;z-index:50;background:#6b4fbb;color:#fff;font-size:13px;padding:6px 12px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
-.faixaVerComo .btn{background:#fff;color:#3d2a7a;border-color:#fff}
 .dlgConta .verComo{margin-top:12px}
 
 /* ---------- acabamento (igual nos três controles): transições, rolagem, cabeçalho no celular ---------- */
