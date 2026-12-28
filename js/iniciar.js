@@ -11,6 +11,7 @@
 import { ligarAnalytics } from "../../controles/firebase/firebase-init.js";
 import { lerSessao, script, carregar3D } from "../../controles/js/sessao.js";
 import "../../controles/js/teclado.js";
+import { ligarGestos } from "../../controles/js/gestos.js";
 import { montar as montarConta } from "../../controles/js/conta.js";
 
 const V = new URL(import.meta.url).searchParams.get("v");
@@ -50,6 +51,7 @@ async function iniciar() {
   E.ouvirMontagem((m) => { window.PM.montagens = m; window.aoMontagem?.(m); }, falhou("montagem"));
   E.ouvirArrasadas((m) => { window.PM.arrasadas = m; window.aoArrasadas?.(m); }, falhou("estacas"));
   window.carregar3D = carregar3D;                            // js/app.js não é módulo
+  window.ligarGestos = ligarGestos;          // js/app.js é script comum, não módulo
   await script(comV("js/app.js"));
   { const c = document.getElementById("carregando"); c.classList.add("sai"); setTimeout(() => (c.hidden = true), 400); }
   document.body.classList.add("pronto");

@@ -250,7 +250,9 @@
       + `${fmt(d.n - nb)} peças${nb ? ` + ${fmt(nb)} do básico (tracejadas)` : ""}`
       + (Object.keys(PL.diferencas).length ? ` · desenho × tabela: ${Object.entries(PL.diferencas).map(([k, [a, b]]) => `${esc(k)} ${a}/${b}`).join(", ")}` : "");
     enquadrar(false);
-    ligarGestos($("#planta"));
+    const svg = $("#planta");
+    ligarGestos(svg, { get: () => MP.vb, set: (v) => { MP.vb = v; }, base: () => MP.base, alvo: "polygon[data-id]", abrir: (id) => VX.abrir(id),
+      aplica: () => svg.setAttribute("viewBox", `${MP.vb.x} ${MP.vb.y} ${MP.vb.w} ${MP.vb.h}`) });
   }
   // Ajusta a caixa do recorte à proporção do quadro (altura fixa), centralizada. Recorte novo (filtro): enquadra de
   // novo; só mudou o tamanho do quadro: mantém o centro e o zoom relativo (como na planta das estacas)
@@ -268,47 +270,6 @@
     }
     MP.base = base;
     svg.setAttribute("viewBox", `${MP.vb.x} ${MP.vb.y} ${MP.vb.w} ${MP.vb.h}`);
-  }
-  function ligarGestos(svg) {
-    const aplica = () => svg.setAttribute("viewBox", `${MP.vb.x} ${MP.vb.y} ${MP.vb.w} ${MP.vb.h}`);
-    const ponto = (cx, cy, v) => { const r = svg.getBoundingClientRect(), k = Math.max(v.w / r.width, v.h / r.height);
-      const ox = (r.width - v.w / k) / 2, oy = (r.height - v.h / k) / 2;
-      return { x: v.x + (cx - r.left - ox) * k, y: v.y + (cy - r.top - oy) * k, k, ox, oy, r }; };
-    const limita = (w) => Math.min(MP.base.w * 1.2, Math.max(MP.base.w / 40, w));
-    svg.addEventListener("wheel", (ev) => {
-      ev.preventDefault();
-      const v = MP.vb, p = ponto(ev.clientX, ev.clientY, v), w = limita(v.w * (ev.deltaY < 0 ? 0.8 : 1.25)), h = w * (v.h / v.w);
-      MP.vb = { x: p.x - (p.x - v.x) * (w / v.w), y: p.y - (p.y - v.y) * (h / v.h), w, h }; aplica();
-    }, { passive: false });
-    const dedos = new Map(); let arr = null, pin = null;
-    const meio = () => { const [a, b] = [...dedos.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; };
-    svg.addEventListener("pointerdown", (ev) => {
-      if (ev.pointerType === "mouse" && ev.button !== 0) return;
-      ev.preventDefault(); dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-      if (dedos.size === 1) { arr = { x: ev.clientX, y: ev.clientY, vb: { ...MP.vb }, k: ponto(ev.clientX, ev.clientY, MP.vb).k, moveu: false }; return; }
-      arr = null; const m = meio(); pin = { d0: m.d, v0: { ...MP.vb }, p: ponto(m.x, m.y, MP.vb) };
-      for (const id of dedos.keys()) try { svg.setPointerCapture(id); } catch (e) {}
-    });
-    svg.addEventListener("pointermove", (ev) => {
-      if (!dedos.has(ev.pointerId)) return;
-      dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-      if (pin) { if (dedos.size < 2) return;
-        const m = meio(), v0 = pin.v0, w = limita(v0.w * pin.d0 / m.d), h = w * (v0.h / v0.w), k = pin.p.k * w / v0.w;
-        MP.vb = { x: pin.p.x - (m.x - pin.p.r.left - pin.p.ox) * k, y: pin.p.y - (m.y - pin.p.r.top - pin.p.oy) * k, w, h }; aplica(); return; }
-      if (!arr) return; const dx = ev.clientX - arr.x, dy = ev.clientY - arr.y;
-      if (!arr.moveu && Math.hypot(dx, dy) < (ev.pointerType === "mouse" ? 4 : 8)) return;
-      if (!arr.moveu) { arr.moveu = true; try { svg.setPointerCapture(ev.pointerId); } catch (e) {} svg.classList.add("arrastando"); }
-      MP.vb = { ...arr.vb, x: arr.vb.x - dx * arr.k, y: arr.vb.y - dy * arr.k }; aplica();
-    });
-    const solta = (ev, toque) => {
-      dedos.delete(ev.pointerId);
-      if (pin) { if (!dedos.size) pin = null; arr = null; return; }
-      if (toque && arr && !arr.moveu) { const g = ev.target.closest("polygon[data-id]"); if (g) VX.abrir(g.dataset.id); }
-      arr = null; svg.classList.remove("arrastando");
-    };
-    svg.addEventListener("pointerup", (ev) => solta(ev, true));
-    svg.addEventListener("pointercancel", (ev) => solta(ev, false));
-    svg.addEventListener("click", (ev) => { const g = !ev.detail && ev.target.closest("polygon[data-id]"); if (g) VX.abrir(g.dataset.id); });   // detail 0: veio do teclado
   }
   if (PL) {
     $("#pl-estacas").onchange = $("#pl-malha").onchange = $("#pl-cais").onchange = $("#pl-cores").onchange = renderPlanta;
@@ -628,8 +589,9 @@
       if (w / h < ar) { const nw = h * ar; x -= (nw - w) / 2; w = nw; } else { const nh = w / ar; y -= (nh - h) / 2; h = nh; }
       planta = `<svg xmlns="${svgNS}" viewBox="${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}" width="${W}" height="${H}" font-family="Segoe UI,Arial,sans-serif">${d.o}</svg>`; }
     // por segmento (com o filtro de família) e por família (com o filtro de segmento)
+    const nBas = (sg) => basicas().filter((b) => b.seg === sg && (!filtro.fam || b.familia === filtro.fam)).reduce((s, b) => s + b.qtd, 0);
     const segs = SEGS.filter(segOk).map((sg) => { const arr = todas.filter((l) => l.seg === sg && (!filtro.fam || l.familia === filtro.fam)), t = tot(arr), k = conc(arr);
-      return `<div class="rf-seg"><div class="rf-seg-n">${sg === "04" ? "Expansão (04)" : "Segmento " + sg}</div><div class="rf-seg-v">${t ? pc(k, t) : "—"}</div>${barra(k, t)}<div class="rf-seg-q">${t ? `${fmt(k)}/${fmt(t)} peças · ${fmt(conc(arr, peso))} t` : "projeto não emitido"}</div></div>`; }).join("");
+      return `<div class="rf-seg"><div class="rf-seg-n">${sg === "04" ? "Expansão (04)" : "Segmento " + sg}</div><div class="rf-seg-v">${t ? pc(k, t) : "—"}</div>${barra(k, t)}<div class="rf-seg-q">${t ? `${fmt(k)}/${fmt(t)} peças · ${fmt(conc(arr, peso))} t` : nBas(sg) ? `${fmt(nBas(sg))} peças do projeto básico, fora da conta` : "projeto não emitido"}</div></div>`; }).join("");
     const fams = FAMS.filter((fa) => !filtro.fam || fa === filtro.fam).map((fa) => { const arr = todas.filter((l) => l.familia === fa && segOk(l.seg)), t = tot(arr), k = conc(arr);
       return t ? `<div class="rf-lin"><div class="rf-lin-t"><span><i class="rf-dot" style="background:${COR_FAM[fa]};border:1px solid #8a9bb4"></i>${PLURAL[fa]} <small>${fmt(k)}/${fmt(t)} peças</small></span><span><b>${pc(k, t)}</b> <small>${fmt(conc(arr, peso))} de ${fmt(tot(arr, peso))} t</small></span></div>${barra(k, t)}</div>` : ""; }).join("");
     // tipos com mais peças por concretar no recorte
