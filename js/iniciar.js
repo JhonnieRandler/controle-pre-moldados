@@ -23,13 +23,8 @@ const erroNaTela = (msg) => {
   el.hidden = false; el.innerHTML = "<div class=\"sk-erro\"></div>"; el.firstChild.textContent = msg;
 };
 
-// administrador vendo o app como outro perfil (só nesta aba)
-const VER_COMO = ["gestao", "campo", "fiscal", "publico"];
 async function iniciar() {
-  let ses = await lerSessao();
-  let verComo = null; try { verComo = sessionStorage.getItem("premoldados.verComo"); } catch (e) {}
-  if (ses.papel === "admin" && VER_COMO.includes(verComo)) ses = { ...ses, papelReal: "admin", verComo,
-    papel: verComo === "publico" ? null : verComo, pode: ["premoldados"] };
+  const ses = await lerSessao();
   const edicao = ses.papel === "admin", verCron = edicao || ses.papel === "gestao", campo = ses.papel === "campo";
   document.body.dataset.modo = edicao ? "edicao" : verCron ? "cronograma" : campo ? "campo" : ses.papel === "fiscal" ? "fiscal" : "leitura";
   const lanca = edicao || (campo && (ses.pode || []).includes("premoldados"));
@@ -59,7 +54,7 @@ async function iniciar() {
   document.body.classList.add("pronto");
 
   carregar3D().catch((e) => console.warn(e));                // adianta a vista 3D, com a página já aberta
-  montarConta(ses, { verComo: { chave: "premoldados.verComo", perfis: [["gestao", "Gestão"], ["campo", "Produção (pré-moldados)"], ["fiscal", "Fiscal"], ["publico", "Público (sem login)"]] } });
+  montarConta(ses);
   ligarAnalytics().catch(() => {});
 }
 

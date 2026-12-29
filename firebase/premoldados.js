@@ -1,9 +1,9 @@
 /* Controle de pré-moldados no Firestore (controles/premoldados) — leitura ao vivo e gravação de lançamentos.
 
-   controles/premoldados/fabricacao/concretagem  { itens: { id: { id, seg, tipo, qtd, data, por, porNome, criadoEm } },
+   controles/premoldados/fabricacao/concretagem  { itens: { id: { id, seg, tipo, qtd, data, por, criadoEm } },
                                                    atualizado_em }   peças concretadas na fábrica, por tipo e segmento
-                                                   (público; grava o administrador e a Produção com "Pré-moldados")
-   controles/premoldados/fabricacao/montagem     { itens: { id da peça: { id, seg, tipo, data, por, porNome, criadoEm } },
+                                                   (público, por isso por = uid da conta, nunca nome ou e-mail; grava o administrador e a Produção com "Pré-moldados")
+   controles/premoldados/fabricacao/montagem     { itens: { id da peça: { id, seg, tipo, data, por, criadoEm } },
                                                    atualizado_em }   peças montadas, uma a uma (código da planta, ex. 01B-PM-201-017)
    controles/premoldados/historico/{auto}        { em, por, porNome, tipo, acao, alvo, item, antes, depois, motivo }  uma linha por
                                                    alteração, na mesma gravação; só acrescenta (só o administrador lê)
@@ -52,7 +52,7 @@ export async function gravar(id, lancamento, antes, autor = {}, { qual = "concre
   const agora = {};
   for (const q of ["concretagem", "montagem"]) agora[q] = (await tx.get(refConc(q))).data()?.itens || {};
   const atual = agora[qual][id];
-  if (lancamento && atual) throw new Error(`já lançado por ${atual.porNome || atual.por || "outra pessoa"}`);
+  if (lancamento && atual) throw new Error("outra pessoa já lançou esta peça");
   if (!lancamento && !atual) throw new Error("outra pessoa já excluiu este lançamento");
   const novos = { ...agora[qual] }; if (lancamento) novos[id] = lancamento; else delete novos[id];
   const nao = recusa(agora, { ...agora, [qual]: novos }, `${alvo.seg}|${alvo.tipo}`, projeto);

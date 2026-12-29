@@ -28,3 +28,4 @@ jobs:
         working-directory: premoldados
         run: |
           node ferramentas/testar_saldo.mjs
+          node ferramentas/testar_publico.mjs

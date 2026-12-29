@@ -1,6 +1,6 @@
 /* Controle de Pré-moldados — app da página (carregado por js/iniciar.js depois dos dados).
    Cadastro: window.PECAS (js/dados/pecas.js, gerado dos desenhos de arranjo e de forma).
-   Lançamentos: window.PM.itens = { id: { id, seg, tipo, qtd, data, por, porNome, criadoEm } }, ao vivo do Firebase.
+   Lançamentos: window.PM.itens = { id: { id, seg, tipo, qtd, data, por, criadoEm } }, ao vivo do Firebase.
    Fabricação por contagem: cada lançamento diz quantas peças de um tipo, num segmento, foram concretadas num dia.
    Planta: window.PLANTA (js/dados/planta.js), contorno de cada peça; a cor é o andamento do tipo no segmento. */
 (function () {
@@ -45,7 +45,9 @@
   // o que falta para montar a peça na data: estaca arrasada (capitel) ou peça de baixo montada (viga e pré-laje)
   const faltaApoio = (p, ate) => (p.apoio || []).filter((id) => { const d = id.includes("|") ? arras.get(id) : mont[id]?.data; return !d || d > ate; });
   const feitas = () => { const m = {}; for (const i of Object.values(itens)) m[`${i.seg}|${i.tipo}`] = (m[`${i.seg}|${i.tipo}`] || 0) + (+i.qtd || 0); return m; };
-  const podeExcluir = (i) => PM.lanca && (PM.edicao || i.por === SES.email);
+  const podeExcluir = (i) => PM.lanca && (PM.edicao || i.por === SES.uid);
+  // o banco público guarda só o código da conta (uid); nome e e-mail de quem lançou ficam no Histórico, que só o administrador lê
+  const quem = (i) => (i.por === SES.uid ? "Você" : "Outra pessoa");
 
   // segmento 03 sem executivo: quantidades do projeto básico (contadas na planta; só consulta, não se lança nelas,
   // porque o executivo vai trocar os tipos de peça)
@@ -343,8 +345,8 @@
       const acima = PL.pecas.filter((q) => (q.apoio || []).includes(p.id) && mont[q.id]);
       return `<div class="vx-mont"><h4 style="margin:6px 0">Montagem</h4>
         <div class="muted" style="font-size:12px;margin-bottom:6px">Apoia em: ${ap || "nenhuma peça nem estaca"}</div>
-        ${m ? `<div>Montada em <b>${dataBR(m.data)}</b> por ${esc(m.porNome || m.por || "—")}${acima.length ? ` · ${acima.length} peça(s) montada(s) em cima` : ""}
-            ${PM.lanca && (PM.edicao || m.por === SES.email) ? ` <button type="button" class="btn danger sm" id="vx-desfaz">Desfazer montagem</button>` : ""}</div>`
+        ${m ? `<div>Montada em <b>${dataBR(m.data)}</b> ${PM.lanca && m.por === SES.uid ? "por você" : ""}${acima.length ? ` · ${acima.length} peça(s) montada(s) em cima` : ""}
+            ${PM.lanca && (PM.edicao || m.por === SES.uid) ? ` <button type="button" class="btn danger sm" id="vx-desfaz">Desfazer montagem</button>` : ""}</div>`
           : PM.lanca && estoque(k, hj) <= 0 ? `<div class="muted">Sem ${esc(p.tipo)} em estoque para montar: concretadas ${fmt(concAte(k, hj))}, montadas ${fmt(montadas(hj)[k] || 0)}. Lance a concretagem antes.</div>`
           : PM.lanca ? `<div class="vx-lanca"><label>Data <input type="date" id="vx-data" value="${hj}" max="${hj}"></label>
             <button type="button" class="btn sm" id="vx-montar">Lançar montagem</button>
@@ -364,7 +366,7 @@
         if (falta.length) return toast(`Não dá para montar em ${dataBR(data)}: falta ${falta.slice(0, 4).map(nomeApoio).join(", ")}${falta.length > 4 ? "…" : ""}.`);
         const e = estoque(k, data);
         if (e <= 0) return toast(`Sem ${p.tipo} em estoque em ${dataBR(data)} (concretadas ${fmt(concAte(k, data))}, montadas ${fmt(montadas(data)[k] || 0)}).`);
-        const novo = { id: p.id, seg: p.seg, tipo: p.tipo, data, por: SES.email || null, porNome: PM.autor.nome || null, criadoEm: new Date().toISOString() };
+        const novo = { id: p.id, seg: p.seg, tipo: p.tipo, data, por: SES.uid || null, criadoEm: new Date().toISOString() };
         b.disabled = true;
         try { await PM.gravar(p.id, novo, null, { qual: "montagem" }); mont = { ...mont, [p.id]: novo }; toast(`Montagem lançada: ${p.id}.`); render(); this.abrir(p.id); }
         catch (er) { console.error(er); toast(er.code === "permission-denied" ? "Sem permissão para lançar montagem." : "Não gravou: " + (er.message || er)); b.disabled = false; }
@@ -485,7 +487,7 @@
     if (qtd > r) return toast(`O projeto tem só mais ${fmt(Math.max(r, 0))} peça(s) ${f.tipo.value} no segmento ${f.seg.value}.`);
     if (f.data.value > hoje()) return toast("A data não pode ser futura.");
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    const novo = { id, seg: f.seg.value, tipo: f.tipo.value, qtd, data: f.data.value, por: SES.email || null, porNome: PM.autor.nome || null, criadoEm: new Date().toISOString() };
+    const novo = { id, seg: f.seg.value, tipo: f.tipo.value, qtd, data: f.data.value, por: SES.uid || null, criadoEm: new Date().toISOString() };
     const b = f.querySelector('[type="submit"]'); b.disabled = true;
     try { await PM.gravar(id, novo, null, { projeto: LINHAS.get(`${novo.seg}|${novo.tipo}`)?.qtd }); itens = { ...itens, [id]: novo }; f.qtd.value = ""; toast(`Lançado: ${qtd} × ${novo.tipo} (${novo.seg}).`); render(); }
     catch (e) { console.error(e); toast(e.code === "permission-denied" ? "Sem permissão para lançar pré-moldados." : "Não gravou: " + (e.message || e)); }
@@ -493,10 +495,10 @@
   };
 
   /* ---------- lançamentos ---------- */
-  const tabelaLanc = (arr, comExcluir = true) => `<thead><tr><th>Concretagem</th><th>Seg.</th><th>Tipo</th><th class="num">Peças</th><th class="num">Peso (t)</th><th class="num">Idade (dias)</th><th>Lançado por</th><th>Em</th>${comExcluir ? "<th></th>" : ""}</tr></thead><tbody>`
+  const tabelaLanc = (arr, comExcluir = true) => `<thead><tr><th>Concretagem</th><th>Seg.</th><th>Tipo</th><th class="num">Peças</th><th class="num">Peso (t)</th><th class="num">Idade (dias)</th>${PM.lanca ? "<th>Lançado por</th>" : ""}<th>Em</th>${comExcluir ? "<th></th>" : ""}</tr></thead><tbody>`
     + (arr.length ? arr.map((i) => `<tr><td>${dataBR(i.data)}</td><td>${esc(i.seg)}</td><td><b>${esc(i.tipo)}</b></td><td class="num">${fmt(+i.qtd)}</td>
       <td class="num">${fmt((+i.qtd) * (P.tipos[i.tipo]?.peso || 0), 1)}</td><td class="num">${fmt(dias(i.data))}</td>
-      <td>${esc(i.porNome || i.por || "—")}</td><td class="muted">${i.criadoEm ? new Date(i.criadoEm).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : ""}</td>
+      ${PM.lanca ? `<td>${quem(i)}</td>` : ""}<td class="muted">${i.criadoEm ? new Date(i.criadoEm).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : ""}</td>
       ${comExcluir ? `<td>${podeExcluir(i) ? `<button class="btn danger sm" data-excluir="${esc(i.id)}">Excluir</button>` : ""}</td>` : ""}</tr>`).join("")
       : `<tr><td colspan="9" class="muted">Nenhum lançamento.</td></tr>`) + "</tbody>";
   function renderLanc() {
