@@ -10,6 +10,7 @@
    O modo só decide o que aparece: as regras do Firestore recusam no servidor qualquer gravação sem o papel certo. */
 import { lerSessao, script, carregar3D } from "../../controles/js/sessao.js";
 import "../../controles/js/teclado.js";
+import "../../controles/js/relatorio.js";
 import { celular } from "../../controles/js/celular.js";
 import { ligarGestos } from "../../controles/js/gestos.js";
 import { montar as montarConta } from "../../controles/js/conta.js";

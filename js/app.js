@@ -614,7 +614,7 @@
       <div class="rf-faixa"></div>
       <div class="rf-corpo">
         <div class="rf-esq">
-          <div class="rf-card rf-planta"><div class="rf-card-t"><h3>Planta dos pré-moldados</h3><span class="rf-chip">${esc(recorte)}</span></div>
+          <div class="rf-card rf-planta"><div class="rf-card-t"><h3>Planta dos pré-moldados</h3><span class="rf-chip">Posição em ${dataBR(ref).slice(0, 5)} · ${esc(recorte)}</span></div>
             ${planta || '<div class="rf-vazio">Nada no recorte</div>'}
             <div class="rf-leg">${filtro.fam ? "" : FAMS.map((fa) => `<span><i class="q" style="background:${COR_FAM[fa]};border:1px solid #8a9bb4"></i>${NOME_FAM[fa]}</span>`).join("") + `<span><i class="q" style="background:${MOLDADO};border:1px solid #8a9bb4"></i>Concreto in loco</span>`}
               <span><i class="q" style="background:${PAL_CLARO.arr};border:1px solid #8a9bb4"></i>Tipo em concretagem</span><span><i class="q" style="background:${PAL_CLARO.cura};border:1px solid #8a9bb4"></i>Tipo todo concretado</span><span><i class="q" style="background:${MONT};border:1px solid #8a9bb4"></i>Peça montada</span></div>
@@ -645,6 +645,7 @@
     escalarRel();
   }
   function escalarRel() {
+    $("#rel-png").dataset.arquivo = `relatorio_premoldados_${hoje()}`;   // a imagem é gerada em controles/js/relatorio.js
     const palco = $("#rel-palco"), fo = $("#rel-folha"); if ($("#rel").hidden) return;
     fo.style.transform = `translate(-50%, -50%) scale(${Math.max(0.2, Math.min((palco.clientWidth - 24) / 1600, (palco.clientHeight - 24) / 900))})`;
   }
@@ -661,22 +662,6 @@
   $("#rel-fundo").onchange = renderRel;
   $("#rel-per").onchange = (ev) => { REL.per = ev.target.value; renderRel(); };
   ["#rel-de", "#rel-ate"].forEach((s) => $(s).addEventListener("change", () => { REL.per = "pers"; REL.de = $("#rel-de").value; REL.ate = $("#rel-ate").value; renderRel(); }));
-  // imagem PNG da folha (html2canvas, baixado na primeira vez)
-  const carregarScript = (src) => new Promise((ok, erro) => { if ([...document.scripts].some((s) => s.src === src)) return ok();
-    const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = erro; document.head.appendChild(s); });
-  $("#rel-png").onclick = async () => {
-    const b = $("#rel-png"), rotulo = b.innerHTML; b.disabled = true; b.textContent = "Gerando…";
-    try {
-      if (typeof html2canvas === "undefined") await carregarScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
-      const cl = $("#rel-folha").cloneNode(true); cl.removeAttribute("id");
-      cl.style.cssText = "position:fixed;left:0;top:0;transform:none;z-index:-1;box-shadow:none";
-      document.body.appendChild(cl);
-      const canvas = await html2canvas(cl, { scale: 2, backgroundColor: "#f5f7fa", logging: false });
-      cl.remove();
-      canvas.toBlob((bl) => { const a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = `relatorio_premoldados_${hoje()}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, "image/png");
-    } catch (err) { alert("Não foi possível gerar a imagem (é preciso internet na primeira vez). Use Imprimir / PDF ou uma captura de tela."); }
-    b.disabled = false; b.innerHTML = rotulo;
-  };
   // abrir direto no modo relatório: .../premoldados/#relatorio
   setTimeout(() => { if (location.hash === "#relatorio") abrirRel(); }, 0);
 
