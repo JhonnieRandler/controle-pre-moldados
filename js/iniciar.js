@@ -8,7 +8,6 @@
         edicao      administrador: tudo e grava
    3. ouve ao vivo os lançamentos (controles/premoldados) e carrega o app.
    O modo só decide o que aparece: as regras do Firestore recusam no servidor qualquer gravação sem o papel certo. */
-import { ligarAnalytics } from "../../controles/firebase/firebase-init.js";
 import { lerSessao, script, carregar3D } from "../../controles/js/sessao.js";
 import "../../controles/js/teclado.js";
 import { celular } from "../../controles/js/celular.js";
@@ -55,7 +54,6 @@ async function iniciar() {
 
   carregar3D().catch((e) => console.warn(e));                // adianta a vista 3D, com a página já aberta
   montarConta(ses);
-  ligarAnalytics().catch(() => {});
 }
 
 iniciar().catch((e) => {
