@@ -665,7 +665,7 @@
   const carregarScript = (src) => new Promise((ok, erro) => { if ([...document.scripts].some((s) => s.src === src)) return ok();
     const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = erro; document.head.appendChild(s); });
   $("#rel-png").onclick = async () => {
-    const b = $("#rel-png"); b.disabled = true; b.textContent = "Gerando…";
+    const b = $("#rel-png"), rotulo = b.innerHTML; b.disabled = true; b.textContent = "Gerando…";
     try {
       if (typeof html2canvas === "undefined") await carregarScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
       const cl = $("#rel-folha").cloneNode(true); cl.removeAttribute("id");
@@ -675,7 +675,7 @@
       cl.remove();
       canvas.toBlob((bl) => { const a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = `relatorio_premoldados_${hoje()}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }, "image/png");
     } catch (err) { alert("Não foi possível gerar a imagem (é preciso internet na primeira vez). Use Imprimir / PDF ou uma captura de tela."); }
-    b.disabled = false; b.textContent = "Baixar imagem (PNG)";
+    b.disabled = false; b.innerHTML = rotulo;
   };
   // abrir direto no modo relatório: .../premoldados/#relatorio
   setTimeout(() => { if (location.hash === "#relatorio") abrirRel(); }, 0);
