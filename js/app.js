@@ -324,7 +324,7 @@
         <div class="vx-topo"><span>Para fabricar ${pill(lb.sit)}</span>
           ${p.basico ? "<span>Projeto básico: o executivo ainda não foi emitido</span>" : `<span>Fabricação <b>${fmt(c)} de ${fmt(n)}</b> ${esc(p.tipo)} concretadas no ${esc(p.seg)}</span>`}
           ${p.basico ? "" : mont[p.id] ? `<span>Montagem <span class="pill ok">montada em ${dataBR(mont[p.id].data)}</span></span>` : "<span>Montagem <b>não montada</b></span>"}
-          <span class="vx-acoes"><button type="button" class="btn sec sm" id="vx-exp">Montar</button></span></div>
+          <span class="vx-acoes"><button type="button" class="btn sec sm" id="vx-exp">Juntar peças</button></span></div>
         <div class="vx-wrap" id="vx-wrap"><div class="vx-msg" id="vx-msg">A vista 3D não carregou neste navegador.</div>
           <div class="vx-card" id="vx-card" hidden><b>${esc(p.tipo)}</b> · ${NOME_FAM[famP(p)]}<br>
             ${p.basico ? "Projeto básico, sem quadro de forma" : `Concreto <b>${fmt(t.volume, 2)} m³</b> · peso <b>${fmt(t.peso, 2)} t</b>${t.area ? `<br>Área de forma ${fmt(t.area, 2)} m²` : ""}`}
@@ -340,7 +340,7 @@
         <div class="muted" style="font-size:11px;margin-top:8px">${p.basico ? "Dimensões do projeto básico" : `Peso ${fmt(t.peso, 2)} t · concreto ${fmt(t.volume, 2)} m³`} · em planta ${fmt(dim[0], 2)} × ${fmt(dim[1], 2)} m${t.forma ? " · quadro do desenho " + esc(t.forma) : ""}</div>`;
       if (!$("#dlg").open) $("#dlg").showModal();
       this.ligarMontagem(p);
-      $("#vx-exp").onclick = () => { this.alvo = this.alvo ? 0 : 1; $("#vx-exp").textContent = this.alvo ? "Montar" : "Separar"; };
+      $("#vx-exp").onclick = () => { this.alvo = this.alvo ? 0 : 1; $("#vx-exp").textContent = this.alvo ? "Juntar peças" : "Separar peças"; };
       this.montar(p);
     },
     // montagem: apoios (o que tem de estar pronto antes), estoque do tipo e lançar ou desfazer
@@ -458,7 +458,7 @@
       const L = 6;   // estacas: trecho de 6 m sob o capitel, só para situar
       for (const e of ests) { const r = e[2] === "R" ? 0.2 : 0.5, g = new THREE.CylinderGeometry(r, r, L, 20); g.translate(e[3] - cu, -L / 2, e[4] - cv); add(g, COR3.Estaca, 0.15, 0, 0); }
       this.tamanho();
-      this.t = 0; this.alvo = 1; $("#vx-exp").textContent = "Montar";
+      this.t = 0; this.alvo = 1; $("#vx-exp").textContent = "Juntar peças";
       const tg = Math.tan(this.cam.fov * Math.PI / 360), alto = base.Laje + sep * 4, diag = Math.hypot(b.u1 - b.u0, b.v1 - b.v0) + 2 * M;
       const dist = Math.max((alto + L) * 1.2, diag * 1.1 / this.cam.aspect) / (2 * tg), cy = (alto - L) / 2;
       this.ctl.target.set(0, cy, 0); this.cam.position.set(dist * 0.55, cy + dist * 0.5, dist * 0.75); this.ctl.update();
