@@ -11,6 +11,7 @@
 import { lerSessao, script, carregar3D } from "../../controles/js/sessao.js";
 import "../../controles/js/teclado.js";
 import "../../controles/js/relatorio.js";
+import { ligarPdf } from "../../controles/js/imprimir.js";
 import { celular } from "../../controles/js/celular.js";
 import { ligarGestos } from "../../controles/js/gestos.js";
 import { montar as montarConta } from "../../controles/js/conta.js";
@@ -49,6 +50,7 @@ async function iniciar() {
   window.carregar3D = carregar3D;                            // js/app.js não é módulo
   window.ligarGestos = ligarGestos;          // js/app.js é script comum, não módulo
   await script(comV("js/app.js"));
+  ligarPdf({ titulo: "Controle de Pré-moldados · Painel", ao: "#b-relatorio", tela: "#tab-painel" });
   celular({ curto: { lancar: "Lançar" }, tabelas: { "#t-resumo": 0, "#t-tipos": 2, "#t-hoje": 0, "#t-lanc": 0, "#t-hist": 0, "#dlg-b table.vx-tab": 0 } });
   { const c = document.getElementById("carregando"); c.classList.add("sai"); setTimeout(() => (c.hidden = true), 400); }
   document.body.classList.add("pronto");
