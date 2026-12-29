@@ -653,7 +653,6 @@
   const fecharRel = () => { $("#rel").hidden = true; document.body.style.overflow = ""; };
   $("#b-relatorio").onclick = abrirRel;
   $("#rel-fechar").onclick = fecharRel;
-  $("#rel-imprimir").onclick = () => window.print();
   window.addEventListener("resize", escalarRel);
   document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !$("#rel").hidden) fecharRel(); });
   // filtros do relatório = filtros do painel (mudar um muda o outro)
