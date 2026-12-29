@@ -9,20 +9,22 @@
 <link rel="icon" type="image/svg+xml" href="img/logo.svg">
 <!-- versão dos arquivos: ao publicar uma alteração, troque o número em todos os lugares desta página -->
 <script type="importmap">{"imports":{
-  "../controles/firebase/firebase-init.js":"../controles/firebase/firebase-init.js?v=2026.12.28i",
-  "../controles/firebase/controles.js":"../controles/firebase/controles.js?v=2026.12.28i",
-  "../controles/firebase/conta.js":"../controles/firebase/conta.js?v=2026.12.28i",
-  "../controles/js/conta.js":"../controles/js/conta.js?v=2026.12.28i",
-  "../controles/js/sessao.js":"../controles/js/sessao.js?v=2026.12.28i",
-  "../controles/js/teclado.js":"../controles/js/teclado.js?v=2026.12.28i",
-  "../controles/js/gestos.js":"../controles/js/gestos.js?v=2026.12.28i",
-  "./js/saldo.js":"./js/saldo.js?v=2026.12.28i",
-  "./firebase/premoldados.js":"./firebase/premoldados.js?v=2026.12.28i"}}</script>
+  "../controles/firebase/firebase-init.js":"../controles/firebase/firebase-init.js?v=2026.12.28o",
+  "../controles/firebase/controles.js":"../controles/firebase/controles.js?v=2026.12.28o",
+  "../controles/firebase/conta.js":"../controles/firebase/conta.js?v=2026.12.28o",
+  "../controles/js/conta.js":"../controles/js/conta.js?v=2026.12.28o",
+  "../controles/js/sessao.js":"../controles/js/sessao.js?v=2026.12.28o",
+  "../controles/js/teclado.js":"../controles/js/teclado.js?v=2026.12.28o",
+  "../controles/js/celular.js":"../controles/js/celular.js?v=2026.12.28o",
+  "../controles/js/gestos.js":"../controles/js/gestos.js?v=2026.12.28o",
+  "./js/saldo.js":"./js/saldo.js?v=2026.12.28o",
+  "./firebase/premoldados.js":"./firebase/premoldados.js?v=2026.12.28o"}}</script>
 <!-- tema salvo (mesma chave dos outros controles) -->
 <script>try { const t = localStorage.getItem("dragagem.tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="../controles/css/base.css?v=2026.12.28i">
-<link rel="stylesheet" href="../controles/css/painel.css?v=2026.12.28i">
-<link rel="stylesheet" href="css/app.css?v=2026.12.28i">
+<link rel="stylesheet" href="../controles/css/base.css?v=2026.12.28o">
+<link rel="stylesheet" href="../controles/css/painel.css?v=2026.12.28o">
+<link rel="stylesheet" href="css/app.css?v=2026.12.28o">
+<link rel="stylesheet" href="../controles/css/celular.css?v=2026.12.28o">
 <style>
   /* só deste controle */
   body:not([data-lanca-pm="1"]) .so-lanca{display:none !important}
@@ -40,14 +42,14 @@
      Dados: Firebase, controles/premoldados. Cadastro das peças: js/dados/pecas.js (gerado dos desenhos de arranjo). -->
 <body>
 <div id="carregando" class="carregando"></div>
-<script src="js/esqueleto.js?v=2026.12.28i"></script>
+<script src="js/esqueleto.js?v=2026.12.28o"></script>
 <!-- vista explodida da peça (o mesmo three.js da vista das estacas) -->
 <header>
   <div class="marca">
     <!-- logo: capitel e vigas pré-moldadas sobre estacas (cores do tema; o mesmo desenho está em img/logo.svg) -->
     <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect class="lf" width="64" height="64" rx="14"/><g class="li"><rect x="8" y="14" width="22" height="7" rx="1.5"/><rect x="34" y="14" width="22" height="7" rx="1.5"/><rect x="10" y="23" width="44" height="6" rx="1.5"/><rect x="15" y="31" width="6" height="22" rx="1.5"/><rect x="43" y="31" width="6" height="22" rx="1.5"/></g><path class="ll" d="M8 46 H56" stroke-width="2" stroke-opacity=".7" stroke-dasharray="3 2.5"/></svg>
     <div>
-      <h1>Controle de Pré-moldados<span class="h1-sub"> — Consórcio Santa Dulce</span></h1>
+      <h1><span class="h1-pre">Controle de </span>Pré-moldados<span class="h1-sub"> — Consórcio Santa Dulce</span></h1>
       <div class="src" id="fonte">—</div>
     </div>
   </div>
@@ -146,6 +148,6 @@
   <div class="dlg-h"><h3 id="dlg-t"></h3><button class="btn sec sm" id="dlg-x">Fechar</button></div>
   <div class="dlg-b" id="dlg-b"></div>
 </dialog>
-<script type="module" src="js/iniciar.js?v=2026.12.28i"></script>
+<script type="module" src="js/iniciar.js?v=2026.12.28o"></script>
 </body>
 </html>

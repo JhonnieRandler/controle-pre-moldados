@@ -550,8 +550,9 @@
   function renderFonte() {
     const ult = lista().map((i) => i.criadoEm).filter(Boolean).sort().pop();
     const tot = [...LINHAS.values()].reduce((s, l) => s + l.qtd, 0);
-    $("#fonte").textContent = [`${fmt(tot)} peças nos arranjos emitidos`, `${Object.keys(itens).length} lançamentos`,
+    const larga = [`${fmt(tot)} peças nos arranjos emitidos`, `${Object.keys(itens).length} lançamentos`,
       ult ? `último em ${new Date(ult).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}` : "nenhuma peça concretada ainda"].join(" · ");
+    $("#fonte").innerHTML = `<span class="h-larga">${larga}</span><span class="h-curta">${fmt(tot)} peças</span>`;
   }
   /* ---------- relatório: folha 16:9 com o recorte do Painel, como nos outros controles ---------- */
   // Posição na data "até" do período: só conta o que foi lançado até essa data (como nas estacas e na dragagem).
