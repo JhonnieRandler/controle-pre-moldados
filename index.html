@@ -9,24 +9,24 @@
 <link rel="icon" type="image/svg+xml" href="img/logo.svg">
 <!-- versão dos arquivos: ao publicar uma alteração, troque o número em todos os lugares desta página -->
 <script type="importmap">{"imports":{
-  "../controles/firebase/firebase-init.js":"../controles/firebase/firebase-init.js?v=2026.12.29f",
-  "../controles/firebase/controles.js":"../controles/firebase/controles.js?v=2026.12.29f",
-  "../controles/firebase/conta.js":"../controles/firebase/conta.js?v=2026.12.29f",
-  "../controles/js/conta.js":"../controles/js/conta.js?v=2026.12.29f",
-  "../controles/js/sessao.js":"../controles/js/sessao.js?v=2026.12.29f",
-  "../controles/js/teclado.js":"../controles/js/teclado.js?v=2026.12.29f",
-  "../controles/js/relatorio.js":"../controles/js/relatorio.js?v=2026.12.29f",
-  "../controles/js/celular.js":"../controles/js/celular.js?v=2026.12.29f",
-  "../controles/js/imprimir.js":"../controles/js/imprimir.js?v=2026.12.29f",
-  "../controles/js/gestos.js":"../controles/js/gestos.js?v=2026.12.29f",
-  "./js/saldo.js":"./js/saldo.js?v=2026.12.29f",
-  "./firebase/premoldados.js":"./firebase/premoldados.js?v=2026.12.29f"}}</script>
+  "../controles/firebase/firebase-init.js":"../controles/firebase/firebase-init.js?v=2026.12.29x",
+  "../controles/firebase/controles.js":"../controles/firebase/controles.js?v=2026.12.29x",
+  "../controles/firebase/conta.js":"../controles/firebase/conta.js?v=2026.12.29x",
+  "../controles/js/conta.js":"../controles/js/conta.js?v=2026.12.29x",
+  "../controles/js/sessao.js":"../controles/js/sessao.js?v=2026.12.29x",
+  "../controles/js/teclado.js":"../controles/js/teclado.js?v=2026.12.29x",
+  "../controles/js/relatorio.js":"../controles/js/relatorio.js?v=2026.12.29x",
+  "../controles/js/celular.js":"../controles/js/celular.js?v=2026.12.29x",
+  "../controles/js/imprimir.js":"../controles/js/imprimir.js?v=2026.12.29x",
+  "../controles/js/gestos.js":"../controles/js/gestos.js?v=2026.12.29x",
+  "./js/saldo.js":"./js/saldo.js?v=2026.12.29x",
+  "./firebase/premoldados.js":"./firebase/premoldados.js?v=2026.12.29x"}}</script>
 <!-- tema salvo (mesma chave dos outros controles) -->
 <script>try { const t = localStorage.getItem("dragagem.tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="../controles/css/base.css?v=2026.12.29f">
-<link rel="stylesheet" href="../controles/css/painel.css?v=2026.12.29f">
-<link rel="stylesheet" href="css/app.css?v=2026.12.29f">
-<link rel="stylesheet" href="../controles/css/celular.css?v=2026.12.29f">
+<link rel="stylesheet" href="../controles/css/base.css?v=2026.12.29x">
+<link rel="stylesheet" href="../controles/css/painel.css?v=2026.12.29x">
+<link rel="stylesheet" href="css/app.css?v=2026.12.29x">
+<link rel="stylesheet" href="../controles/css/celular.css?v=2026.12.29x">
 <style>
   /* só deste controle */
   body:not([data-lanca-pm="1"]) .so-lanca{display:none !important}
@@ -44,8 +44,8 @@
      Dados: Firebase, controles/premoldados. Cadastro das peças: js/dados/pecas.js (gerado dos desenhos de arranjo). -->
 <body>
 <div id="carregando" class="carregando"></div>
-<script src="../controles/js/esqueleto.js?v=2026.12.29f"></script>
-<script src="js/esqueleto.js?v=2026.12.29f"></script>
+<script src="../controles/js/esqueleto.js?v=2026.12.29x"></script>
+<script src="js/esqueleto.js?v=2026.12.29x"></script>
 <!-- vista explodida da peça (o mesmo three.js da vista das estacas) -->
 <header>
   <div class="marca">
@@ -86,7 +86,7 @@
           <label><input type="checkbox" id="pl-estacas"> Estacas</label>
           <button type="button" class="btn sec sm" id="pl-tudo">Ver tudo</button>
           <select id="pl-cores" class="sm" title="O que as cores da planta mostram"><option value="">Cores: fabricação</option><option value="projeto">Cores: liberação para fabricar</option></select>
-          <span class="muted dica so-mouse">Roda do mouse: zoom · arrastar: mover</span><span class="muted dica so-toque">Pinça: zoom · arrastar: mover</span>
+          <span class="muted dica so-mouse">Roda do mouse: zoom · arrastar: mover</span><span class="muted dica so-toque">Dois dedos: zoom e mover</span>
         </div></div>
       <div id="mapa-svg"></div>
       <div class="pl-leg muted" id="pl-leg"></div>
@@ -119,7 +119,7 @@
       <div class="filters">
         <label class="muted">De <input type="date" id="l-de"></label>
         <label class="muted">Até <input type="date" id="l-ate"></label>
-        <select id="l-seg"></select>
+        <select id="l-seg" aria-label="Segmento"></select>
         <span class="muted" id="l-count"></span>
       </div>
       <div class="scroll"><table id="t-lanc"></table></div>
@@ -150,6 +150,6 @@
   <div class="dlg-h"><h3 id="dlg-t"></h3><button class="btn sec sm" id="dlg-x">Fechar</button></div>
   <div class="dlg-b" id="dlg-b"></div>
 </dialog>
-<script type="module" src="js/iniciar.js?v=2026.12.29f"></script>
+<script type="module" src="js/iniciar.js?v=2026.12.29x"></script>
 </body>
 </html>

@@ -1,42 +1,4 @@
 /* Controle de Pré-moldados — só o que é deste controle; cores e peças comuns em controles/css (base.css e painel.css) */
-:root{
-  --warn:#b45309; --warn-bg:#fff4e0; --info-bg:#e8f1fb; --info-line:#b9d3ef;
-  --ok:#2e8b57; --run:#e0a100; --todo:#b8c2cc; --bad:#c0392b;
-  --raiz:#3b7dd8; --m1016:#e08a3c; --m1219:#6b4fbb;
-  --th:#f3f5f7; --hover:#eef5fb; --sel:#e3eef8; --soft:#f7f9fb;
-  --pill-todo-bg:#eef1f4; --pill-todo:#5b6773; --pill-bad-bg:#fde3e0; --pill-bad:#a52714; --pill-run-bg:#fff3cd; --pill-run:#8a6400; --pill-ok-bg:#dcf2e4; --pill-ok:#1f6b41;
-  --pill-bas-bg:#e8eefc; --pill-bas:#2f4f9a;
-  /* planta (painel e simulação): cores do desenho no tema claro — o relatório usa uma paleta fixa no js */
-  --pl-papel:#fdfdfb; --pl-borda:#c9ced8; --pl-seg:#eef2f7; --pl-segL:#8a9bb4; --pl-exp:#f4efe4; --pl-expL:#b89b62; --pl-malha:#9aa7bb;
-  --pl-rotFundo:#ffffff; --pl-rotLinha:#55627a; --pl-tinta:#2b3647; --pl-nomeSeg:#0b1d51; --pl-nomeExp:#7a5d22;
-  --pl-bloco:#3b7dd8; --pl-blocoTxt:#2c5fa8; --pl-arr:#fff0c2; --pl-conc:#d9efe1; --pl-cura:#bfe3cc; --pl-naoIni:#c5ccd6;
-  --pl-fut:#e6eaef; --pl-futProj:#f3f5f7; --v3d-fundo:#e9f0f5;
-}
-@media (prefers-color-scheme: dark){
-  :root:where(:not([data-theme="light"])){
-    --warn:#f2b45a; --warn-bg:#2e2412; --info-bg:#16222e; --info-line:#24405a;
-    --ok:#3fae6e; --run:#e0a100; --todo:#5c636a; --bad:#e5604f;
-    --th:#202326; --hover:#1f2a33; --sel:#1d2f40; --soft:#1e2124;
-    --pill-todo-bg:#2a2e33; --pill-todo:#b9c0c7; --pill-bad-bg:#3d1a16; --pill-bad:#ff8a7a; --pill-run-bg:#3a3014; --pill-run:#f2c94c; --pill-ok-bg:#16301f; --pill-ok:#6fd49a;
-    --pill-bas-bg:#1c2640; --pill-bas:#9db4ee;
-    --pl-papel:#15181b; --pl-borda:#2d3136; --pl-seg:#1c2229; --pl-segL:#4a5b70; --pl-exp:#262219; --pl-expL:#8c7446; --pl-malha:#3b4552;
-    --pl-rotFundo:#191919; --pl-rotLinha:#7d8896; --pl-tinta:#c9d1da; --pl-nomeSeg:#e3eaf2; --pl-nomeExp:#d8b26a;
-    --pl-bloco:#5b9ae8; --pl-blocoTxt:#86b6f0; --pl-arr:#4a3d14; --pl-conc:#1f3a2a; --pl-cura:#24553a; --pl-naoIni:#4a525b;
-    --pl-fut:#3a4148; --pl-futProj:#2b3036; --v3d-fundo:#15181b;
-  }
-}
-:root[data-theme="dark"]{
-  --warn:#f2b45a; --warn-bg:#2e2412; --info-bg:#16222e; --info-line:#24405a;
-  --ok:#3fae6e; --run:#e0a100; --todo:#5c636a; --bad:#e5604f;
-  --th:#202326; --hover:#1f2a33; --sel:#1d2f40; --soft:#1e2124;
-  --pill-todo-bg:#2a2e33; --pill-todo:#b9c0c7; --pill-bad-bg:#3d1a16; --pill-bad:#ff8a7a; --pill-run-bg:#3a3014; --pill-run:#f2c94c; --pill-ok-bg:#16301f; --pill-ok:#6fd49a;
-  --pill-bas-bg:#1c2640; --pill-bas:#9db4ee;
-  --pl-papel:#15181b; --pl-borda:#2d3136; --pl-seg:#1c2229; --pl-segL:#4a5b70; --pl-exp:#262219; --pl-expL:#8c7446; --pl-malha:#3b4552;
-  --pl-rotFundo:#191919; --pl-rotLinha:#7d8896; --pl-tinta:#c9d1da; --pl-nomeSeg:#e3eaf2; --pl-nomeExp:#d8b26a;
-  --pl-bloco:#5b9ae8; --pl-blocoTxt:#86b6f0; --pl-arr:#4a3d14; --pl-conc:#1f3a2a; --pl-cura:#24553a; --pl-naoIni:#4a525b;
-  --pl-fut:#3a4148; --pl-futProj:#2b3036; --v3d-fundo:#15181b;
-}
-
 /* ---------- abas ---------- */
 .abas button{flex:0 0 auto;white-space:nowrap;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:600;padding:8px 12px;cursor:pointer}
 .abas button.on{color:var(--ink);border-bottom-color:var(--brand)}

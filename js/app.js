@@ -99,7 +99,12 @@
       ...P.divergencias.map((d) => `${esc(d.tipo)} no segmento ${esc(d.seg)}: o arranjo diz <b>${d.arranjo}</b> e o desenho de forma (${esc(d.desenhoForma)}) diz ${d.forma}. Vale o arranjo.`),
       semPeso.length ? `Sem desenho de forma na pasta (peso e volume fora da soma): ${semPeso.map(esc).join(", ")}.` : "",
     ].filter(Boolean);
-    $("#avisos").innerHTML = av.length ? `<div class="info"><b>Projeto</b> (gerado em ${dataBR(P.gerado)} dos desenhos ${esc([...new Set(P.quantidades.map((q) => q.desenho))].join(", "))}):<ul style="margin:4px 0 0;padding-left:18px">${av.map((a) => `<li>${a}</li>`).join("")}</ul></div>` : "";
+    const nRej = [...bloq.values()].filter((b) => b.d.situacao === "REJEITADO").length, nPen = bloq.size - nRej, nObs = av.length - bloq.size, pl = (n, um, mais) => n ? `${n} ${n > 1 ? mais : um}` : "";
+    const resumo = [pl(nRej, "desenho rejeitado", "desenhos rejeitados"), pl(nPen, "pendente", "pendentes"), pl(nObs, "observação", "observações")].filter(Boolean).join(" · ");
+    const aberto = $("#avisos details")?.open;
+    // os detalhes (desenhos e motivos) são só da gestão e dos administradores; os demais veem a contagem
+    const gestor = ["edicao", "cronograma"].includes(document.body.dataset.modo);
+    $("#avisos").innerHTML = av.length && !gestor ? `<div class="info"><b>Projeto</b>: ${resumo}</div>` : av.length ? `<details class="info"${aberto ? " open" : ""}><summary><b>Projeto</b>: ${resumo}</summary><div style="margin-top:8px">Gerado em ${dataBR(P.gerado)} dos desenhos ${esc([...new Set(P.quantidades.map((q) => q.desenho))].join(", "))}.<ul style="margin:4px 0 0;padding-left:18px">${av.map((a) => `<li>${a}</li>`).join("")}</ul></div></details>` : "";
 
     // por segmento × família
     const cel = (a, b) => (b ? `<td class="num cel-bar">${fmt(a)} / ${fmt(b)}<div class="bar"><i style="width:${pct(a, b)}%;background:var(--ok)"></i></div></td>` : `<td class="num muted">—</td>`);
@@ -260,6 +265,7 @@
   // novo; só mudou o tamanho do quadro: mantém o centro e o zoom relativo (como na planta das estacas)
   function enquadrar(forcar) {
     const svg = $("#planta"), r = MP.recorte; if (!svg || !r) return;
+    alturaPlanta(svg, r);
     const box = svg.getBoundingClientRect(), ar = box.width > 0 && box.height > 0 ? box.width / box.height : 3;
     let { x, y, w, h } = r;
     if (w / h < ar) { const nw = h * ar; x -= (nw - w) / 2; w = nw; } else { const nh = w / ar; y -= (nh - h) / 2; h = nh; }
@@ -345,7 +351,7 @@
       const acima = PL.pecas.filter((q) => (q.apoio || []).includes(p.id) && mont[q.id]);
       return `<div class="vx-mont"><h4 style="margin:6px 0">Montagem</h4>
         <div class="muted" style="font-size:12px;margin-bottom:6px">Apoia em: ${ap || "nenhuma peça nem estaca"}</div>
-        ${m ? `<div>Montada em <b>${dataBR(m.data)}</b> ${PM.lanca && m.por === SES.uid ? "por você" : ""}${acima.length ? ` · ${acima.length} peça(s) montada(s) em cima` : ""}
+        ${m ? `<div>Montada em <b>${dataBR(m.data)}</b> ${PM.lanca && m.por === SES.uid ? "por você" : ""}${acima.length ? ` · ${acima.length} ${acima.length === 1 ? "peça montada" : "peças montadas"} em cima` : ""}
             ${PM.lanca && (PM.edicao || m.por === SES.uid) ? ` <button type="button" class="btn danger sm" id="vx-desfaz">Desfazer montagem</button>` : ""}</div>`
           : PM.lanca && estoque(k, hj) <= 0 ? `<div class="muted">Sem ${esc(p.tipo)} em estoque para montar: concretadas ${fmt(concAte(k, hj))}, montadas ${fmt(montadas(hj)[k] || 0)}. Lance a concretagem antes.</div>`
           : PM.lanca ? `<div class="vx-lanca"><label>Data <input type="date" id="vx-data" value="${hj}" max="${hj}"></label>
@@ -484,7 +490,7 @@
     ev.preventDefault();
     const qtd = Math.floor(+f.qtd.value), r = resta();
     if (!(qtd >= 1)) return toast("Informe a quantidade.");
-    if (qtd > r) return toast(`O projeto tem só mais ${fmt(Math.max(r, 0))} peça(s) ${f.tipo.value} no segmento ${f.seg.value}.`);
+    if (qtd > r) return toast(`O projeto tem só mais ${fmt(Math.max(r, 0))} ${Math.max(r, 0) === 1 ? "peça" : "peças"} ${f.tipo.value} no segmento ${f.seg.value}.`);
     if (f.data.value > hoje()) return toast("A data não pode ser futura.");
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const novo = { id, seg: f.seg.value, tipo: f.tipo.value, qtd, data: f.data.value, por: SES.uid || null, criadoEm: new Date().toISOString() };
@@ -506,7 +512,7 @@
     sel.innerHTML = `<option value="">Todos os segmentos</option>` + SEGS.map((s) => `<option${s === v ? " selected" : ""}>${s}</option>`).join("");
     const de = $("#l-de").value, ate = $("#l-ate").value;
     const arr = lista().filter((i) => (!v || i.seg === v) && (!de || i.data >= de) && (!ate || i.data <= ate));
-    $("#l-count").textContent = `${arr.length} lançamento(s) · ${fmt(arr.reduce((s, i) => s + (+i.qtd || 0), 0))} peças`;
+    $("#l-count").textContent = `${arr.length} ${arr.length === 1 ? "lançamento" : "lançamentos"} · ${fmt(arr.reduce((s, i) => s + (+i.qtd || 0), 0))} peças`;
     $("#t-lanc").innerHTML = tabelaLanc(arr);
     $("#t-hoje").innerHTML = tabelaLanc(lista().filter((i) => (i.criadoEm && new Date(i.criadoEm).toLocaleDateString("sv-SE") === hoje()) || i.data === hoje()));
   }
@@ -538,7 +544,7 @@
   /* ---------- abas, tema e atualização ao vivo ---------- */
   function irPara(nome) {
     aba = nome;
-    document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === nome));
+    document.querySelectorAll("#nav button").forEach((b) => b.setAttribute("aria-current", b.classList.toggle("on", b.dataset.tab === nome) ? "page" : "false"));
     document.querySelectorAll(".tab").forEach((s) => s.classList.toggle("on", s.id === "tab-" + nome));
     render();
     if (nome === "hist") renderHist();
