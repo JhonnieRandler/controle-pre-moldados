@@ -15,7 +15,7 @@ import { ligarPdf } from "../../controles/js/imprimir.js";
 import { celular } from "../../controles/js/celular.js";
 import { alturaPlanta, ligarGestos } from "../../controles/js/gestos.js";
 import { montar as montarConta } from "../../controles/js/conta.js";
-import { avisarProjetos, desenhosDe, situacaoTipos } from "../../controles/js/projetos.js";
+import { avisarProjetos, desenhosDe, situacaoTipos, SIT_PROJ } from "../../controles/js/projetos.js";
 
 const V = new URL(import.meta.url).searchParams.get("v");
 const comV = (u) => (V ? `${u}?v=${V}` : u);
@@ -49,7 +49,7 @@ async function iniciar() {
   E.ouvirMontagem((m) => { window.PM.montagens = m; window.aoMontagem?.(m); }, falhou("montagem"));
   E.ouvirArrasadas((m) => { window.PM.arrasadas = m; window.aoArrasadas?.(m); }, falhou("estacas"));
   if (ses.papel) E.ouvirCores((c) => { window.PM.cores = c; window.aoProjetos?.(); }, falhou("projetos"));
-  window.carregar3D = carregar3D;                            // js/app.js não é módulo
+  window.carregar3D = carregar3D; window.SIT_PROJ = SIT_PROJ;                            // js/app.js não é módulo
   window.alturaPlanta = alturaPlanta; window.ligarGestos = ligarGestos;          // js/app.js é script comum, não módulo
   await script(comV("js/app.js"));
   ligarPdf({ titulo: "Controle de Pré-moldados · Painel", ao: "#b-relatorio", tela: "#tab-painel" });

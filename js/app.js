@@ -155,9 +155,7 @@
   const PAL_TEMA = { ...Object.fromEntries(Object.keys(PAL_CLARO).map((k) => [k, `var(--pl-${k})`])), fundo: "var(--muted)" };
   const MOLDADO = "#a3abb5";
   // cores "por projeto": vêm do controle de projetos publicado no Painel Gerencial (controles/js/projetos.js)
-  const SIT = { LIBERADO: { cor: "#8fd1a4", nome: "Liberado para construção" }, "SEM OBJEÇÕES": { cor: "#cfe6a0", nome: "Sem objeções, falta emitir para construção" },
-    "EM ANÁLISE": { cor: "#f3d27a", nome: "Em análise" }, REJEITADO: { cor: "#f0a8a0", nome: "Rejeitado, em revisão" },
-    "BÁSICO": { cor: "#c9b8e8", nome: "Só projeto básico" }, PENDENTE: { cor: "#d9dde3", nome: "Executivo pendente" }, "SEM DADO": { cor: "#eceff3", nome: "Situação ainda não publicada" } };
+  const SIT = window.SIT_PROJ;
   // situação para fabricar de cada segmento|tipo: a PIOR entre arranjo, forma e armadura. Com os desenhos só para gestão e administradores
   const liberacaoDe = (p) => { const k = `${p.seg}|${p.tipo}`; return p.basico ? { sit: "BÁSICO", docs: [] } : PM.projetos?.[k] || { sit: PM.cores?.[k] || "SEM DADO", docs: [] }; };
   const docTxt = (d) => `${d.papel} ${d.dwg}${d.rev ? " rev. " + d.rev : ""}: ${(SIT[d.situacao]?.nome || d.situacao).toLowerCase()}${d.pln ? ` (Planave ${d.pln.toLowerCase()}${d.data ? " " + d.data : ""}; Wosniak ${d.wos})` : ""}`;
