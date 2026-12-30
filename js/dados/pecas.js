@@ -1,11 +1,11 @@
 /* Gerado por ferramentas/gerar_pecas.py a partir dos PDFs do projeto executivo. Não edite à mão:
    rode o script de novo quando sair revisão de arranjo ou de forma. */
 window.PECAS = {
- "gerado": "2026-12-21",
+ "gerado": "2026-12-30",
  "fontes": [
-  "DWG-00015-A1",
-  "DWG-00016-A1",
-  "DWG-00017-A2",
+  "DWG-00015-B",
+  "DWG-00016-B",
+  "DWG-00017-B",
   "DWG-00018-A",
   "DWG-00019-A",
   "DWG-00020-0",
@@ -16,17 +16,17 @@ window.PECAS = {
   "DWG-00036-A",
   "DWG-00037-A",
   "DWG-00038-A",
-  "DWG-00039-A1",
+  "DWG-00039-B",
   "DWG-00040-A",
   "DWG-00041-A",
   "DWG-00042-A",
-  "DWG-00043-A1",
-  "DWG-00044-A",
+  "DWG-00043-B",
+  "DWG-00044-A1",
   "DWG-00045-A1",
   "DWG-00057-A1",
   "DWG-00058-A1",
   "DWG-00059-A1",
-  "DWG-00060-A",
+  "DWG-00060-A1",
   "DWG-00061-A1",
   "DWG-00062-A1",
   "DWG-00063-A1",
@@ -34,8 +34,7 @@ window.PECAS = {
   "DWG-00203-0"
  ],
  "pendentes": [
-  "Segmento 03 · 1ª fase: DWG-00022 ainda não emitido",
-  "Segmento 03 · 2ª fase: DWG-00023 ainda não emitido",
+  "Segmento 03 · só com as peças do projeto básico, para consulta",
   "Segmento 04 · 3ª fase: DWG-00204 ainda não emitido",
   "Segmento 04 · 3ª fase: DWG-00205 ainda não emitido"
  ],
@@ -177,14 +176,14 @@ window.PECAS = {
    "area": 15.4,
    "volume": 3.64,
    "peso": 9.83,
-   "forma": "DWG-00039-A1",
+   "forma": "DWG-00039-B",
    "familia": "Laje"
   },
   "PM-202": {
    "area": 15.05,
    "volume": 3.53,
    "peso": 9.53,
-   "forma": "DWG-00039-A1",
+   "forma": "DWG-00039-B",
    "familia": "Laje"
   },
   "PM-203": {
@@ -233,28 +232,28 @@ window.PECAS = {
    "area": 12.28,
    "volume": 2.86,
    "peso": 7.72,
-   "forma": "DWG-00043-A1",
+   "forma": "DWG-00043-B",
    "familia": "Laje"
   },
   "PM-210": {
    "area": 10.29,
    "volume": 2.31,
    "peso": 6.24,
-   "forma": "DWG-00043-A1",
+   "forma": "DWG-00043-B",
    "familia": "Laje"
   },
   "PM-211": {
    "area": 6.05,
    "volume": 0.7,
    "peso": 1.9,
-   "forma": "DWG-00044-A",
+   "forma": "DWG-00044-A1",
    "familia": "Laje"
   },
   "PM-212": {
    "area": 6.2,
    "volume": 0.72,
    "peso": 1.94,
-   "forma": "DWG-00044-A",
+   "forma": "DWG-00044-A1",
    "familia": "Laje"
   },
   "PM-213": {
@@ -315,23 +314,23 @@ window.PECAS = {
   },
   "PM-221": {
    "area": 21.28,
-   "volume": 4.35,
-   "peso": 11.73,
-   "forma": "DWG-00060-A",
+   "volume": 4.33,
+   "peso": 11.7,
+   "forma": "DWG-00060-A1",
    "familia": "Laje"
   },
   "PM-222": {
    "area": 12.37,
    "volume": 2.71,
    "peso": 7.31,
-   "forma": "DWG-00060-A",
+   "forma": "DWG-00060-A1",
    "familia": "Laje"
   },
   "PM-223": {
    "area": 8.24,
    "volume": 1.72,
    "peso": 4.64,
-   "forma": "DWG-00060-A",
+   "forma": "DWG-00060-A1",
    "familia": "Laje"
   },
   "PM-224": {
@@ -408,14 +407,14 @@ window.PECAS = {
    "area": 15.4,
    "volume": 3.64,
    "peso": 9.83,
-   "forma": "DWG-00039-A1",
+   "forma": "DWG-00039-B",
    "familia": "Laje"
   },
   "PM-210A": {
    "area": 10.29,
    "volume": 2.31,
    "peso": 6.24,
-   "forma": "DWG-00043-A1",
+   "forma": "DWG-00043-B",
    "familia": "Laje"
   },
   "PM-214A": {
@@ -432,224 +431,224 @@ window.PECAS = {
    "fase": "1ª fase",
    "tipo": "PM-01",
    "qtd": 9,
-   "desenho": "DWG-00015-A1"
+   "desenho": "DWG-00015-B"
   },
   {
    "seg": "01A",
    "fase": "1ª fase",
    "tipo": "PM-02",
    "qtd": 13,
-   "desenho": "DWG-00015-A1"
+   "desenho": "DWG-00015-B"
   },
   {
    "seg": "01A",
    "fase": "1ª fase",
    "tipo": "PM-03",
    "qtd": 2,
-   "desenho": "DWG-00015-A1"
+   "desenho": "DWG-00015-B"
   },
   {
    "seg": "01A",
    "fase": "1ª fase",
    "tipo": "PM-04",
    "qtd": 5,
-   "desenho": "DWG-00015-A1"
+   "desenho": "DWG-00015-B"
   },
   {
    "seg": "01A",
    "fase": "2ª fase",
    "tipo": "PM-101",
    "qtd": 1,
-   "desenho": "DWG-00016-A1"
+   "desenho": "DWG-00016-B"
   },
   {
    "seg": "01A",
    "fase": "2ª fase",
    "tipo": "PM-102",
    "qtd": 2,
-   "desenho": "DWG-00016-A1"
+   "desenho": "DWG-00016-B"
   },
   {
    "seg": "01A",
    "fase": "2ª fase",
    "tipo": "PM-103",
    "qtd": 1,
-   "desenho": "DWG-00016-A1"
+   "desenho": "DWG-00016-B"
   },
   {
    "seg": "01A",
    "fase": "2ª fase",
    "tipo": "PM-104",
    "qtd": 5,
-   "desenho": "DWG-00016-A1"
+   "desenho": "DWG-00016-B"
   },
   {
    "seg": "01A",
    "fase": "2ª fase",
    "tipo": "PM-105",
    "qtd": 4,
-   "desenho": "DWG-00016-A1"
+   "desenho": "DWG-00016-B"
   },
   {
    "seg": "01A",
    "fase": "2ª fase",
    "tipo": "PM-106",
    "qtd": 1,
-   "desenho": "DWG-00016-A1"
+   "desenho": "DWG-00016-B"
   },
   {
    "seg": "01A",
    "fase": "2ª fase",
    "tipo": "PM-107",
    "qtd": 3,
-   "desenho": "DWG-00016-A1"
+   "desenho": "DWG-00016-B"
   },
   {
    "seg": "01A",
    "fase": "2ª fase",
    "tipo": "PM-108",
    "qtd": 5,
-   "desenho": "DWG-00016-A1"
+   "desenho": "DWG-00016-B"
   },
   {
    "seg": "01A",
    "fase": "2ª fase",
    "tipo": "PM-109",
    "qtd": 1,
-   "desenho": "DWG-00016-A1"
+   "desenho": "DWG-00016-B"
   },
   {
    "seg": "01A",
    "fase": "2ª fase",
    "tipo": "PM-110",
    "qtd": 1,
-   "desenho": "DWG-00016-A1"
+   "desenho": "DWG-00016-B"
   },
   {
    "seg": "01A",
    "fase": "2ª fase",
    "tipo": "PM-111",
    "qtd": 1,
-   "desenho": "DWG-00016-A1"
+   "desenho": "DWG-00016-B"
   },
   {
    "seg": "01A",
    "fase": "3ª fase",
    "tipo": "PM-201",
    "qtd": 53,
-   "desenho": "DWG-00017-A2"
+   "desenho": "DWG-00017-B"
   },
   {
    "seg": "01A",
    "fase": "3ª fase",
    "tipo": "PM-201A",
    "qtd": 14,
-   "desenho": "DWG-00017-A2"
+   "desenho": "DWG-00017-B"
   },
   {
    "seg": "01A",
    "fase": "3ª fase",
    "tipo": "PM-202",
    "qtd": 2,
-   "desenho": "DWG-00017-A2"
+   "desenho": "DWG-00017-B"
   },
   {
    "seg": "01A",
    "fase": "3ª fase",
    "tipo": "PM-203",
    "qtd": 2,
-   "desenho": "DWG-00017-A2"
+   "desenho": "DWG-00017-B"
   },
   {
    "seg": "01A",
    "fase": "3ª fase",
    "tipo": "PM-204",
    "qtd": 1,
-   "desenho": "DWG-00017-A2"
+   "desenho": "DWG-00017-B"
   },
   {
    "seg": "01A",
    "fase": "3ª fase",
    "tipo": "PM-205",
    "qtd": 1,
-   "desenho": "DWG-00017-A2"
+   "desenho": "DWG-00017-B"
   },
   {
    "seg": "01A",
    "fase": "3ª fase",
    "tipo": "PM-206",
    "qtd": 1,
-   "desenho": "DWG-00017-A2"
+   "desenho": "DWG-00017-B"
   },
   {
    "seg": "01A",
    "fase": "3ª fase",
    "tipo": "PM-207",
    "qtd": 1,
-   "desenho": "DWG-00017-A2"
+   "desenho": "DWG-00017-B"
   },
   {
    "seg": "01A",
    "fase": "3ª fase",
    "tipo": "PM-208",
    "qtd": 1,
-   "desenho": "DWG-00017-A2"
+   "desenho": "DWG-00017-B"
   },
   {
    "seg": "01A",
    "fase": "3ª fase",
    "tipo": "PM-209",
    "qtd": 1,
-   "desenho": "DWG-00017-A2"
+   "desenho": "DWG-00017-B"
   },
   {
    "seg": "01A",
    "fase": "3ª fase",
    "tipo": "PM-210",
    "qtd": 6,
-   "desenho": "DWG-00017-A2"
+   "desenho": "DWG-00017-B"
   },
   {
    "seg": "01A",
    "fase": "3ª fase",
    "tipo": "PM-210A",
    "qtd": 2,
-   "desenho": "DWG-00017-A2"
+   "desenho": "DWG-00017-B"
   },
   {
    "seg": "01A",
    "fase": "3ª fase",
    "tipo": "PM-211",
    "qtd": 1,
-   "desenho": "DWG-00017-A2"
+   "desenho": "DWG-00017-B"
   },
   {
    "seg": "01A",
    "fase": "3ª fase",
    "tipo": "PM-212",
    "qtd": 11,
-   "desenho": "DWG-00017-A2"
+   "desenho": "DWG-00017-B"
   },
   {
    "seg": "01A",
    "fase": "3ª fase",
    "tipo": "PM-213",
    "qtd": 1,
-   "desenho": "DWG-00017-A2"
+   "desenho": "DWG-00017-B"
   },
   {
    "seg": "01A",
    "fase": "3ª fase",
    "tipo": "PM-214",
    "qtd": 7,
-   "desenho": "DWG-00017-A2"
+   "desenho": "DWG-00017-B"
   },
   {
    "seg": "01A",
    "fase": "3ª fase",
    "tipo": "PM-229",
    "qtd": 1,
-   "desenho": "DWG-00017-A2"
+   "desenho": "DWG-00017-B"
   },
   {
    "seg": "01B",

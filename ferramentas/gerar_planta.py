@@ -31,7 +31,7 @@ SAIDA = os.path.join(AQUI, "..", "js", "dados", "planta.js")
 FUNDO = os.path.join(AQUI, "..", "js", "dados", "fundo.js")
 ARRANJOS = {"00015": ("01A", "1ª fase"), "00016": ("01A", "2ª fase"), "00017": ("01A", "3ª fase"),
             "00018": ("01B", "1ª fase"), "00019": ("01B", "2ª fase"), "00020": ("02", "1ª fase"), "00021": ("02", "2ª fase"),
-            "00022": ("03", "1ª fase"), "00023": ("03", "2ª fase"),
+            # 03 sem arranjo de pré-moldados do executivo: o DWG-00022 e o 00023 são arranjo geral e seções
             "00202": ("04", "1ª fase"), "00203": ("04", "2ª fase"), "00204": ("04", "3ª fase"), "00205": ("04", "3ª fase")}
 # segmento 03 sem executivo emitido: as peças vêm dos arranjos do projeto BÁSICO (outra tipologia: PM-U, PM-LAJE...)
 PASTA_BSC = os.path.join(PASTA, "..", "..", "..", "01. PROJETOS BÁSICOS", "01. CIVIL", "02. SUPERESTRUTURA")
