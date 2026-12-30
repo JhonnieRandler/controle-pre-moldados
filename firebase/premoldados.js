@@ -5,6 +5,8 @@
                                                    (público, por isso por = uid da conta, nunca nome ou e-mail; grava o administrador e a Produção com "Pré-moldados")
    controles/premoldados/fabricacao/montagem     { itens: { id da peça: { id, seg, tipo, data, por, criadoEm } },
                                                    atualizado_em }   peças montadas, uma a uma (código da planta, ex. 01B-PM-201-017)
+   controles/premoldados/projetos/cores          { cores: { "seg|tipo": situação }, ref }   cor de cada tipo no mapa por projeto (só acesso aprovado;
+                                                   gravado pelo Painel Gerencial a cada controle de projetos)
    controles/premoldados/historico/{auto}        { em, por, porNome, tipo, acao, alvo, item, antes, depois, motivo }  uma linha por
                                                    alteração, na mesma gravação; só acrescenta (só o administrador lê)
 
@@ -27,6 +29,9 @@ export const ouvirConcretagem = (cb, erro) =>
 /** Ouve as montagens: cb(itens) agora e a cada mudança. */
 export const ouvirMontagem = (cb, erro) =>
   ouvir(refConc("montagem"), (d) => cb(d.exists() ? d.data().itens || {} : {}), erro);
+
+/** Situação do projeto de cada tipo, para as cores do mapa: cb({ "seg|tipo": situação } ou null se nada foi publicado). */
+export const ouvirCores = (cb, erro) => ouvir(refDoc(ID, "projetos", "cores"), (d) => cb(d.exists() ? d.data().cores || null : null), erro);
 
 /** Estacas arrasadas (etapa MA concluída), lidas dos apontamentos públicos do controle de estacas: cb(Map id -> data). */
 export const ouvirArrasadas = (cb, erro) =>

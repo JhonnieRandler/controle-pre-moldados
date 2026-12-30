@@ -15,6 +15,7 @@ import { ligarPdf } from "../../controles/js/imprimir.js";
 import { celular } from "../../controles/js/celular.js";
 import { alturaPlanta, ligarGestos } from "../../controles/js/gestos.js";
 import { montar as montarConta } from "../../controles/js/conta.js";
+import { avisarProjetos, desenhosDe, situacaoTipos } from "../../controles/js/projetos.js";
 
 const V = new URL(import.meta.url).searchParams.get("v");
 const comV = (u) => (V ? `${u}?v=${V}` : u);
@@ -47,6 +48,7 @@ async function iniciar() {
   const falhou = (o) => (e) => console.warn(`Firebase (${o}):`, e.code || e);
   E.ouvirMontagem((m) => { window.PM.montagens = m; window.aoMontagem?.(m); }, falhou("montagem"));
   E.ouvirArrasadas((m) => { window.PM.arrasadas = m; window.aoArrasadas?.(m); }, falhou("estacas"));
+  if (ses.papel) E.ouvirCores((c) => { window.PM.cores = c; window.aoProjetos?.(); }, falhou("projetos"));
   window.carregar3D = carregar3D;                            // js/app.js não é módulo
   window.alturaPlanta = alturaPlanta; window.ligarGestos = ligarGestos;          // js/app.js é script comum, não módulo
   await script(comV("js/app.js"));
@@ -54,6 +56,14 @@ async function iniciar() {
   celular({ curto: { lancar: "Lançar" }, tabelas: { "#t-resumo": 0, "#t-tipos": 2, "#t-hoje": 0, "#t-lanc": 0, "#t-hist": 0, "#dlg-b table.vx-tab": 0 } });
   { const c = document.getElementById("carregando"); c.classList.add("sai"); setTimeout(() => (c.hidden = true), 400); }
   document.body.classList.add("pronto");
+
+  // gestão e administradores: desenho com revisão nova e, no mapa e na ficha, a situação de cada desenho
+  if (verCron) {
+    const P = window.PECAS, usados = [...P.quantidades.map((q) => [q.seg, q.desenho]), ...Object.values(P.tipos).map((t) => ["Formas", t.forma])];
+    avisarProjetos(document.getElementById("proj-aviso"), usados.flatMap(([onde, t]) => desenhosDe(t).map((d) => ({ ...d, onde })))).then((c) => {
+      if (c) { window.PM.projetos = situacaoTipos(window.PLANTA.liberacao, c.docs); window.aoProjetos?.(); }
+    });
+  }
 
   carregar3D().catch((e) => console.warn(e));                // adianta a vista 3D, com a página já aberta
   montarConta(ses);

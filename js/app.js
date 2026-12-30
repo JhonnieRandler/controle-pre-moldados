@@ -87,9 +87,10 @@
     ].map(([l, v, s]) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="l">${s}</div></div>`).join("");
 
     const semPeso = Object.entries(P.tipos).filter(([, t]) => t.peso == null).map(([k]) => k);
-    // o que impede fabricar, por desenho (rejeitado ou pendente), nos tipos do recorte
+    // o que impede fabricar, por desenho (rejeitado ou pendente), nos tipos do recorte (PM.projetos: só gestão e administradores)
+    const noRecorte = (k) => { const [sg, tp] = k.split("|"); return segOk(sg) && (!filtro.fam || famDe(tp) === filtro.fam); };
     const bloq = new Map();
-    for (const [k, v] of Object.entries(PL?.liberacao || {})) { const [sg, tp] = k.split("|"); if (!segOk(sg) || (filtro.fam && famDe(tp) !== filtro.fam)) continue;
+    for (const [k, v] of Object.entries(PM.projetos || {})) { const [sg, tp] = k.split("|"); if (!noRecorte(k)) continue;
       for (const d of v.docs) if (d.situacao === "REJEITADO" || d.situacao === "PENDENTE") { const c = `${d.papel} ${d.dwg}`;
         if (!bloq.has(c)) bloq.set(c, { d, tipos: new Set() }); bloq.get(c).tipos.add(`${tp} (${sg})`); } }
     const av = [
@@ -100,11 +101,14 @@
       semPeso.length ? `Sem desenho de forma na pasta (peso e volume fora da soma): ${semPeso.map(esc).join(", ")}.` : "",
     ].filter(Boolean);
     const nRej = [...bloq.values()].filter((b) => b.d.situacao === "REJEITADO").length, nPen = bloq.size - nRej, nObs = av.length - bloq.size, pl = (n, um, mais) => n ? `${n} ${n > 1 ? mais : um}` : "";
+    // sem os desenhos: conta os tipos de peça, pela cor (só quem tem acesso aprovado)
+    const tipos = Object.entries(PM.cores || {}).filter(([k]) => noRecorte(k)).map(([, s]) => s), nT = (s) => tipos.filter((x) => x === s).length;
+    const resumoTipos = [pl(nT("REJEITADO"), "tipo de peça com projeto rejeitado", "tipos de peça com projeto rejeitado"), pl(nT("PENDENTE"), "com projeto pendente", "com projeto pendente"), pl(nObs, "observação", "observações")].filter(Boolean).join(" · ");
     const resumo = [pl(nRej, "desenho rejeitado", "desenhos rejeitados"), pl(nPen, "pendente", "pendentes"), pl(nObs, "observação", "observações")].filter(Boolean).join(" · ");
     const aberto = $("#avisos details")?.open;
     // os detalhes (desenhos e motivos) são só da gestão e dos administradores; os demais veem a contagem
     const gestor = ["edicao", "cronograma"].includes(document.body.dataset.modo);
-    $("#avisos").innerHTML = av.length && !gestor ? `<div class="info"><b>Projeto</b>: ${resumo}</div>` : av.length ? `<details class="info"${aberto ? " open" : ""}><summary><b>Projeto</b>: ${resumo}</summary><div style="margin-top:8px">Gerado em ${dataBR(P.gerado)} dos desenhos ${esc([...new Set(P.quantidades.map((q) => q.desenho))].join(", "))}.<ul style="margin:4px 0 0;padding-left:18px">${av.map((a) => `<li>${a}</li>`).join("")}</ul></div></details>` : "";
+    $("#avisos").innerHTML = av.length && !gestor ? `<div class="info"><b>Projeto</b>: ${resumoTipos}</div>` : av.length ? `<details class="info"${aberto ? " open" : ""}><summary><b>Projeto</b>: ${resumo}</summary><div style="margin-top:8px">Gerado em ${dataBR(P.gerado)} dos desenhos ${esc([...new Set(P.quantidades.map((q) => q.desenho))].join(", "))}.<ul style="margin:4px 0 0;padding-left:18px">${av.map((a) => `<li>${a}</li>`).join("")}</ul></div></details>` : "";
 
     // por segmento × família
     const cel = (a, b) => (b ? `<td class="num cel-bar">${fmt(a)} / ${fmt(b)}<div class="bar"><i style="width:${pct(a, b)}%;background:var(--ok)"></i></div></td>` : `<td class="num muted">—</td>`);
@@ -150,13 +154,12 @@
     arr: "#fff0c2", cura: "#bfe3cc", naoIni: "#c5ccd6", fundo: "#7d8796", bloco: "#3b7dd8", blocoTxt: "#2c5fa8" };
   const PAL_TEMA = { ...Object.fromEntries(Object.keys(PAL_CLARO).map((k) => [k, `var(--pl-${k})`])), fundo: "var(--muted)" };
   const MOLDADO = "#a3abb5";
-  // cores "por projeto": situação de cada desenho de arranjo na Lista de Documentos (gerada em planta.js)
-  // (controle de projetos da engenharia: análise Planave e Wosniak, gerado em planta.js)
+  // cores "por projeto": vêm do controle de projetos publicado no Painel Gerencial (controles/js/projetos.js)
   const SIT = { LIBERADO: { cor: "#8fd1a4", nome: "Liberado para construção" }, "SEM OBJEÇÕES": { cor: "#cfe6a0", nome: "Sem objeções, falta emitir para construção" },
     "EM ANÁLISE": { cor: "#f3d27a", nome: "Em análise" }, REJEITADO: { cor: "#f0a8a0", nome: "Rejeitado, em revisão" },
-    "BÁSICO": { cor: "#c9b8e8", nome: "Só projeto básico" }, PENDENTE: { cor: "#d9dde3", nome: "Executivo pendente" } };
-  // situação para fabricar de cada segmento|tipo: a PIOR entre arranjo, forma e armadura (ferramentas/gerar_planta.py)
-  const liberacaoDe = (p) => p.basico ? { sit: "BÁSICO", docs: [] } : (PL.liberacao || {})[`${p.seg}|${p.tipo}`] || { sit: "PENDENTE", docs: [] };
+    "BÁSICO": { cor: "#c9b8e8", nome: "Só projeto básico" }, PENDENTE: { cor: "#d9dde3", nome: "Executivo pendente" }, "SEM DADO": { cor: "#eceff3", nome: "Situação ainda não publicada" } };
+  // situação para fabricar de cada segmento|tipo: a PIOR entre arranjo, forma e armadura. Com os desenhos só para gestão e administradores
+  const liberacaoDe = (p) => { const k = `${p.seg}|${p.tipo}`; return p.basico ? { sit: "BÁSICO", docs: [] } : PM.projetos?.[k] || { sit: PM.cores?.[k] || "SEM DADO", docs: [] }; };
   const docTxt = (d) => `${d.papel} ${d.dwg}${d.rev ? " rev. " + d.rev : ""}: ${(SIT[d.situacao]?.nome || d.situacao).toLowerCase()}${d.pln ? ` (Planave ${d.pln.toLowerCase()}${d.data ? " " + d.data : ""}; Wosniak ${d.wos})` : ""}`;
   // desenho da planta (peças, concreto in loco, malha, nomes, cais e estacas) no recorte op.segOk/op.fam;
   // F: concretadas por segmento|tipo; op.ate: montagens só até a data (relatório). Devolve o miolo do SVG e a extensão das peças, ou null se nada no recorte.
@@ -208,7 +211,7 @@
       const l = LINHAS.get(`${p.seg}|${p.tipo}`), n = l?.qtd || 0, c = Math.min(F[`${p.seg}|${p.tipo}`] || 0, n), lb = liberacaoDe(p);
       const cor = op.cores === "projeto" ? SIT[lb.sit]?.cor || SIT.PENDENTE.cor : mont[p.id] && (!op.ate || mont[p.id].data <= op.ate) ? MONT : n && c >= n ? pal.cura : c ? pal.arr : COR_FAM[famP(p)];
       const tit = p.basico ? `${p.tipo} · ${esc(p.fase)} · projeto básico (${esc((PL.projetos || []).find((q) => q.seg === p.seg && q.fase === p.fase)?.dwg || "BSC-ARJ")}), executivo ainda não emitido` : `${p.id} · ${esc(p.fase)} · ${fmt(c)} de ${fmt(n)} ${esc(p.tipo)} concretadas no ${p.seg}`;
-      return `<polygon data-id="${p.id}"${famP(p) === "Laje" ? ' fill-opacity=".72"' : ""}${p.basico && op.cores !== "projeto" ? ' stroke-dasharray="0.3 0.2"' : ""} points="${p.pts.map((q) => q.join(",")).join(" ")}" style="fill:${cor}"><title>${tit}&#10;Para fabricar: ${esc(SIT[lb.sit]?.nome || lb.sit)}${lb.docs.map((d) => "&#10;· " + esc(docTxt(d))).join("")}</title></polygon>`;
+      return `<polygon data-id="${p.id}"${famP(p) === "Laje" ? ' fill-opacity=".72"' : ""}${p.basico && op.cores !== "projeto" ? ' stroke-dasharray="0.3 0.2"' : ""} points="${p.pts.map((q) => q.join(",")).join(" ")}" style="fill:${cor}"><title>${tit}${SES.papel ? `&#10;Para fabricar: ${esc(SIT[lb.sit]?.nome || lb.sit)}` : ""}${lb.docs.map((d) => "&#10;· " + esc(docTxt(d))).join("")}</title></polygon>`;
     }).join("") + "</g>";
     // malha como na planta das estacas: cada eixo vai do topo do recorte até a última estaca dele (cada linha, da
     // esquerda até a última estaca dela); bolhas alinhadas numa faixa só (números no topo, letras à esquerda)
@@ -238,6 +241,7 @@
   // desenhos de cada situação, para a legenda: "(DWG-00018 rev. A, ...)"
   // tipos de cada situação no recorte, para o title da legenda
   const legProj = (k) => [...new Set(PL.pecas.filter((p) => segOk(p.seg) && (!filtro.fam || famP(p) === filtro.fam) && liberacaoDe(p).sit === k).map((p) => `${p.seg} ${p.tipo}`))].join(", ");
+  if (!SES.papel) $("#pl-cores option[value=projeto]").remove();       // situação do projeto: só acesso aprovado
   function renderPlanta() {
     if (!PL) return;
     const temMalha = $("#pl-malha").checked;
@@ -321,7 +325,7 @@
       const docs = p.basico ? (PL.projetos || []).filter((q) => q.seg === p.seg && q.fase === p.fase).map((q) => ({ ...q, papel: "Arranjo (básico)" })) : lb.docs;
       $("#dlg-t").innerHTML = `${esc(p.basico ? p.tipo : p.id)} <span class="muted" style="font-weight:400">· ${NOME_FAM[famP(p)]} · Segmento ${esc(p.seg)} · ${esc(p.fase)}</span>`;
       $("#dlg-b").innerHTML = `
-        <div class="vx-topo"><span>Para fabricar ${pill(lb.sit)}</span>
+        <div class="vx-topo">${SES.papel ? `<span>Para fabricar ${pill(lb.sit)}</span>` : ""}
           ${p.basico ? "<span>Projeto básico: o executivo ainda não foi emitido</span>" : `<span>Fabricação <b>${fmt(c)} de ${fmt(n)}</b> ${esc(p.tipo)} concretadas no ${esc(p.seg)}</span>`}
           ${p.basico ? "" : mont[p.id] ? `<span>Montagem <span class="pill ok">montada em ${dataBR(mont[p.id].data)}</span></span>` : "<span>Montagem <b>não montada</b></span>"}
           <span class="vx-acoes"><button type="button" class="btn sec sm" id="vx-exp">Juntar peças</button></span></div>
@@ -332,11 +336,11 @@
             <br>Segmento ${esc(p.seg)} · ${esc(p.fase)}${p.basico ? "" : ` · ${fmt(n)} iguais no segmento`}</div></div>
         <div class="muted" style="font-size:11px;margin:4px 0 10px">Arraste para girar · role ou use dois dedos para aproximar · toque na peça azul para ver os dados dela; vizinhas e estacas só para situar; camadas separadas para leitura, espessuras aproximadas (volume / área).</div>
         ${p.basico ? "" : this.htmlMontagem(p)}
-        <h4 style="margin:6px 0">Projetos</h4>
+        ${docs.length && ["edicao", "cronograma"].includes(document.body.dataset.modo) ? `<h4 style="margin:6px 0">Projetos</h4>
         <div style="overflow:auto"><table class="vx-tab"><thead><tr><th>Desenho</th><th>Revisão</th><th>Situação</th><th>Planave</th><th>Wosniak</th></tr></thead><tbody>
         ${docs.map((d) => `<tr><td><b>${esc(d.papel)}</b> ${esc(d.dwg)}</td><td>${esc(d.rev || "–")}</td><td>${pill(d.situacao)}</td>
-          <td>${d.pln ? esc(d.pln.toLowerCase()) + (d.data ? " · " + esc(d.data) : "") : "–"}</td><td>${esc(d.wos || "–")}</td></tr>`).join("") || '<tr><td colspan="5" class="muted">Sem desenho identificado</td></tr>'}
-        </tbody></table></div>
+          <td>${d.pln ? esc(d.pln.toLowerCase()) + (d.data ? " · " + esc(d.data) : "") : "–"}</td><td>${esc(d.wos || "–")}</td></tr>`).join("")}
+        </tbody></table></div>` : ""}
         <div class="muted" style="font-size:11px;margin-top:8px">${p.basico ? "Dimensões do projeto básico" : `Peso ${fmt(t.peso, 2)} t · concreto ${fmt(t.volume, 2)} m³`} · em planta ${fmt(dim[0], 2)} × ${fmt(dim[1], 2)} m${t.forma ? " · quadro do desenho " + esc(t.forma) : ""}</div>`;
       if (!$("#dlg").open) $("#dlg").showModal();
       this.ligarMontagem(p);
@@ -689,6 +693,7 @@
   setInterval(virarDia, 60000);
   document.addEventListener("visibilitychange", virarDia);
   window.aoAtualizar = (novo) => { itens = novo; render(); reabrir(); if (aba === "hist") renderHist(); };
+  window.aoProjetos = () => { render(); reabrir(); };       // cores (todos) ou desenhos (gestão) chegaram ou mudaram
   window.aoMontagem = (novo) => { mont = novo; render(); reabrir(); };
   window.aoArrasadas = (novo) => {   // chega a cada apontamento de qualquer estaca: só interessa se mudou um apoio da peça aberta
     const antes = arras, p = PL.pecas.find((x) => x.id === VX.id); arras = novo;

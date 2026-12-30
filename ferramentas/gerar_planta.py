@@ -36,7 +36,7 @@ ARRANJOS = {"00015": ("01A", "1ª fase"), "00016": ("01A", "2ª fase"), "00017":
 # segmento 03 sem executivo emitido: as peças vêm dos arranjos do projeto BÁSICO (outra tipologia: PM-U, PM-LAJE...)
 PASTA_BSC = os.path.join(PASTA, "..", "..", "..", "01. PROJETOS BÁSICOS", "01. CIVIL", "02. SUPERESTRUTURA")
 BASICO_03 = {"ARJ-00008": "1ª etapa (básico)", "ARJ-00009": "2ª etapa (básico)", "ARJ-00010": "3ª etapa (básico)"}
-# situação de cada desenho: controle de projetos da engenharia (emissão do consórcio, análise Wosniak e Planave)
+# revisão e título de cada desenho: controle de projetos da engenharia
 PASTA_CTRL = os.path.join(PASTA, "..", "..", "..", "06. CONTROLES", "02. CONTROLE DE DOCUMENTOS")
 RAIO = 5000          # mm: rótulo fora da peça
 GAP_VISTA = 30000    # mm: separação entre vistas da mesma folha
@@ -108,10 +108,8 @@ def pecas_basico_03(arqs, EST):
     return pecas
 
 
-def situacao_controle():
-    """número do desenho -> {situacao, rev, wos, pln, data} pelo CONTROLE DE PROJETOS EXE mais recente (aba RESUMO).
-    situacao: LIBERADO (Planave liberou para construção), SEM OBJEÇÕES (revisão final sem objeções, falta a emissão
-    para construção), REJEITADO (Planave rejeitou ou Wosniak não aprovou), EM ANÁLISE (emitido, sem retorno), PENDENTE"""
+def controle():
+    """número do desenho -> {rev, titulo} pelo CONTROLE DE PROJETOS EXE mais recente (aba RESUMO)"""
     import openpyxl
     l = glob.glob(os.path.join(PASTA_CTRL, "CONTROLE DE PROJETOS EXE*.xlsx"))
     if not l: return {}
@@ -119,12 +117,7 @@ def situacao_controle():
     out = {}
     for r in ws.iter_rows(min_row=4, values_only=True):
         m = re.search(r"CIV-DWG-(\d{5})$", str(r[1] or "").strip())
-        if not m: continue
-        csd, wos, pln = str(r[5] or ""), str(r[12] or ""), str(r[18] or "")
-        sit = ("PENDENTE" if csd == "PENDENTE" else "LIBERADO" if "LIBERADO" in pln else "REJEITADO" if pln == "REJEITADO" or wos == "NAP"
-               else "SEM OBJEÇÕES" if "SEM OBJE" in pln else "EM ANÁLISE")
-        d = r[19]; d = d.strftime("%d/%m/%Y") if hasattr(d, "strftime") else str(d or "")
-        out[m[1]] = {"situacao": sit, "rev": str(r[6] or ""), "wos": wos, "pln": pln, "data": d, "titulo": str(r[2] or "")}
+        if m: out[m[1]] = {"rev": str(r[6] or ""), "titulo": str(r[2] or "")}
     return out
 
 
@@ -152,11 +145,9 @@ def apoios(pecas, est):
     if n: print("  peças sem apoio encontrado:", dict(n))
 
 
-GRAVIDADE = ["LIBERADO", "SEM OBJEÇÕES", "EM ANÁLISE", "PENDENTE", "REJEITADO"]   # pior por último
-
-
 def liberacao(ctrl, projetos, pecas):
-    """Situação de cada segmento|tipo para fabricar: o PIOR entre arranjo, forma e armadura.
+    """Desenhos de que cada segmento|tipo depende para fabricar: arranjo, forma e armadura. A situação deles NÃO vai para o
+    arquivo, que é público: vem do controle de projetos publicado no Painel Gerencial (controles/js/projetos.js).
     Forma: o desenho do quadro de quantitativo (pecas.js). Armadura: os PM do título no controle e, nos "EXTRA",
     os do PDF ("ARMADURA - PLANTA DO PM-222"). Segmento 04 tem formas e armaduras próprias (DWG-00208 a 00225)."""
     import fitz
@@ -177,21 +168,21 @@ def liberacao(ctrl, projetos, pecas):
             txt = " ".join(pg.get_text() for pg in fitz.open(max(l, key=os.path.getmtime))).upper()
             ts |= pm(" ".join(re.findall(r"(?:PLANTA|SEÇÃO TÍPICA|SECAO TIPICA) DO PM\s*-?\s*\d{2,3}", txt)))
         for x in ts: arm[x].append(n)
-    doc = lambda papel, n: {"papel": papel, "dwg": f"DWG-{n}", **{k: v for k, v in ctrl.get(n, {"situacao": "PENDENTE"}).items() if k != "titulo"}}
-    grupo = lambda papel, ns: {"papel": papel, "dwg": f"DWG-{ns[0]} a {ns[-1][-3:]}", "situacao": max((ctrl.get(n, {}).get("situacao", "PENDENTE") for n in ns), key=GRAVIDADE.index)} if ns else {"papel": papel, "dwg": "—", "situacao": "PENDENTE"}
+    doc = lambda papel, n: {"papel": papel, "dwg": f"DWG-{n}"}
+    grupo = lambda papel, ns: {"papel": papel, "dwg": f"DWG-{ns[0]} a {ns[-1][-3:]}", "ns": ns} if ns else {"papel": papel, "dwg": "—"}
     out = {}
     for seg, tipo in sorted({(p["seg"], p["tipo"]) for p in pecas if not p.get("basico")}):
-        docs = [{**{k: v for k, v in q.items() if k not in ("seg", "fase")}, "papel": "Arranjo"} for q in projetos
+        docs = [{"papel": "Arranjo", "dwg": q["dwg"]} for q in projetos
                 if q["seg"] == seg and any(p["seg"] == seg and p["tipo"] == tipo and p["fase"] == q["fase"] for p in pecas)]
         base = re.sub(r"[A-Z]$", "", tipo)
         if seg == "04": docs += [grupo("Forma", sorted(seg4["forma"])), grupo("Armadura", sorted(seg4["armadura"]))]
         else:
             f = (tipos.get(tipo) or tipos.get(base) or {}).get("forma")
-            docs.append(doc("Forma", re.search(r"DWG-(\d+)", f)[1]) if f else {"papel": "Forma", "dwg": "não identificada", "situacao": "PENDENTE"})
+            docs.append(doc("Forma", re.search(r"DWG-(\d+)", f)[1]) if f else {"papel": "Forma", "dwg": "não identificada"})
             ns = sorted(set(arm.get(tipo, []) + arm.get(base, [])))
-            docs += [doc("Armadura", n) for n in ns] or [{"papel": "Armadura", "dwg": "não identificada", "situacao": "PENDENTE"}]
-        out[f"{seg}|{tipo}"] = {"sit": max((d["situacao"] for d in docs), key=GRAVIDADE.index), "docs": docs}
-    sem = sorted(k for k, v in out.items() if any(d["dwg"] == "não identificada" for d in v["docs"]))
+            docs += [doc("Armadura", n) for n in ns] or [{"papel": "Armadura", "dwg": "não identificada"}]
+        out[f"{seg}|{tipo}"] = docs
+    sem = sorted(k for k, v in out.items() if any(d["dwg"] == "não identificada" for d in v))
     if sem: print("  sem forma ou armadura identificada:", ", ".join(sem))
     return out
 
@@ -572,14 +563,13 @@ def main():
     for nome, pts in lets.items():
         a = np.array(pts); v = float(np.median(a[:, 1]))
         eixos.append(["l", nome, round(umin, 2), round(v, 2), round(umax, 2), round(v, 2)])
-    # situação de cada desenho de arranjo (cores "por projeto" na planta)
-    ctrl = situacao_controle(); projetos = []
+    # desenho e revisão de onde saiu cada fase
+    ctrl = controle(); projetos = []
     for n, (sg, fase) in ARRANJOS.items():
-        c = ctrl.get(n, {"situacao": "PENDENTE"})
+        c = ctrl.get(n, {})
         rev = os.path.splitext(os.path.basename(dwgs[n]))[0].rsplit("-", 1)[1] if dwgs[n] else ""
         if rev and c.get("rev") and c["rev"] != rev: print(f"  DWG-{n}: na pasta rev. {rev}, no controle rev. {c['rev']}")
-        projetos.append({"seg": sg, "fase": fase, "dwg": f"DWG-{n}", "rev": rev, **{k: v for k, v in c.items() if k != "rev"},
-                         **({} if dwgs[n] else {"situacao": "PENDENTE"})})
+        projetos.append({"seg": sg, "fase": fase, "dwg": f"DWG-{n}", "rev": rev})
     for n, f in bsc.items():
         if f: projetos.append({"seg": "03", "fase": BASICO_03[n], "dwg": "BSC-" + n, "rev": os.path.splitext(f)[0].rsplit("-", 1)[1], "situacao": "BÁSICO"})
     apoios(pecas, est)
