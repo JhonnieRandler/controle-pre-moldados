@@ -10,6 +10,8 @@ window.PECAS = {
   "DWG-00019-A",
   "DWG-00020-0",
   "DWG-00021-0",
+  "DWG-00030-0",
+  "DWG-00032-0",
   "DWG-00033-A",
   "DWG-00034-A",
   "DWG-00035-A",
@@ -34,7 +36,6 @@ window.PECAS = {
   "DWG-00203-0"
  ],
  "pendentes": [
-  "Segmento 03 · só com as peças do projeto básico, para consulta",
   "Segmento 04 · 3ª fase: DWG-00204 ainda não emitido",
   "Segmento 04 · 3ª fase: DWG-00205 ainda não emitido"
  ],
@@ -166,6 +167,13 @@ window.PECAS = {
    "familia": "Viga"
   },
   "PM-115": {
+   "area": null,
+   "volume": null,
+   "peso": null,
+   "forma": null,
+   "familia": "Viga"
+  },
+  "PM-116": {
    "area": null,
    "volume": null,
    "peso": null,
@@ -390,13 +398,55 @@ window.PECAS = {
    "familia": "Laje"
   },
   "PM-232": {
+   "area": 6.06,
+   "volume": 0.9,
+   "peso": 2.43,
+   "forma": "DWG-00032-0",
+   "familia": "Laje"
+  },
+  "PM-233": {
+   "area": 4.22,
+   "volume": 0.59,
+   "peso": 1.61,
+   "forma": "DWG-00032-0",
+   "familia": "Laje"
+  },
+  "PM-234": {
    "area": null,
    "volume": null,
    "peso": null,
    "forma": null,
    "familia": "Laje"
   },
-  "PM-233": {
+  "PM-235": {
+   "area": null,
+   "volume": null,
+   "peso": null,
+   "forma": null,
+   "familia": "Laje"
+  },
+  "PM-236": {
+   "area": null,
+   "volume": null,
+   "peso": null,
+   "forma": null,
+   "familia": "Laje"
+  },
+  "PM-237": {
+   "area": null,
+   "volume": null,
+   "peso": null,
+   "forma": null,
+   "familia": "Laje"
+  },
+  "PM-238": {
+   "area": null,
+   "volume": null,
+   "peso": null,
+   "forma": null,
+   "familia": "Laje"
+  },
+  "PM-239": {
    "area": null,
    "volume": null,
    "peso": null,
@@ -422,6 +472,20 @@ window.PECAS = {
    "volume": 3.71,
    "peso": 10.03,
    "forma": "DWG-00045-A1",
+   "familia": "Laje"
+  },
+  "PM-234A": {
+   "area": null,
+   "volume": null,
+   "peso": null,
+   "forma": null,
+   "familia": "Laje"
+  },
+  "PM-235A": {
+   "area": null,
+   "volume": null,
+   "peso": null,
+   "forma": null,
    "familia": "Laje"
   }
  },
@@ -966,6 +1030,118 @@ window.PECAS = {
    "desenho": "DWG-00021-0"
   },
   {
+   "seg": "03",
+   "fase": "1ª e 2ª fase",
+   "tipo": "PM-01",
+   "qtd": 42,
+   "desenho": "DWG-00030-0"
+  },
+  {
+   "seg": "03",
+   "fase": "1ª e 2ª fase",
+   "tipo": "PM-115",
+   "qtd": 14,
+   "desenho": "DWG-00030-0"
+  },
+  {
+   "seg": "03",
+   "fase": "1ª e 2ª fase",
+   "tipo": "PM-116",
+   "qtd": 21,
+   "desenho": "DWG-00030-0"
+  },
+  {
+   "seg": "03",
+   "fase": "1ª e 2ª fase",
+   "tipo": "PM-215",
+   "qtd": 18,
+   "desenho": "DWG-00030-0"
+  },
+  {
+   "seg": "03",
+   "fase": "1ª e 2ª fase",
+   "tipo": "PM-227",
+   "qtd": 2,
+   "desenho": "DWG-00030-0"
+  },
+  {
+   "seg": "03",
+   "fase": "1ª e 2ª fase",
+   "tipo": "PM-228",
+   "qtd": 6,
+   "desenho": "DWG-00030-0"
+  },
+  {
+   "seg": "03",
+   "fase": "1ª e 2ª fase",
+   "tipo": "PM-231",
+   "qtd": 1,
+   "desenho": "DWG-00030-0"
+  },
+  {
+   "seg": "03",
+   "fase": "1ª e 2ª fase",
+   "tipo": "PM-233",
+   "qtd": 2,
+   "desenho": "DWG-00030-0"
+  },
+  {
+   "seg": "03",
+   "fase": "1ª e 2ª fase",
+   "tipo": "PM-234",
+   "qtd": 50,
+   "desenho": "DWG-00030-0"
+  },
+  {
+   "seg": "03",
+   "fase": "1ª e 2ª fase",
+   "tipo": "PM-234A",
+   "qtd": 50,
+   "desenho": "DWG-00030-0"
+  },
+  {
+   "seg": "03",
+   "fase": "1ª e 2ª fase",
+   "tipo": "PM-235",
+   "qtd": 10,
+   "desenho": "DWG-00030-0"
+  },
+  {
+   "seg": "03",
+   "fase": "1ª e 2ª fase",
+   "tipo": "PM-235A",
+   "qtd": 10,
+   "desenho": "DWG-00030-0"
+  },
+  {
+   "seg": "03",
+   "fase": "1ª e 2ª fase",
+   "tipo": "PM-236",
+   "qtd": 20,
+   "desenho": "DWG-00030-0"
+  },
+  {
+   "seg": "03",
+   "fase": "1ª e 2ª fase",
+   "tipo": "PM-237",
+   "qtd": 1,
+   "desenho": "DWG-00030-0"
+  },
+  {
+   "seg": "03",
+   "fase": "1ª e 2ª fase",
+   "tipo": "PM-238",
+   "qtd": 2,
+   "desenho": "DWG-00030-0"
+  },
+  {
+   "seg": "03",
+   "fase": "1ª e 2ª fase",
+   "tipo": "PM-239",
+   "qtd": 2,
+   "desenho": "DWG-00030-0"
+  },
+  {
    "seg": "04",
    "fase": "1ª fase",
    "tipo": "PM-01",
@@ -1085,6 +1261,13 @@ window.PECAS = {
    "forma": 4,
    "desenhoForma": "DWG-00058-A1",
    "arranjo": 2
+  },
+  {
+   "tipo": "PM-232",
+   "seg": "03",
+   "forma": 18,
+   "desenhoForma": "DWG-00032-0",
+   "arranjo": 0
   }
  ]
 };

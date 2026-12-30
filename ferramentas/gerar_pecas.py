@@ -14,20 +14,22 @@ PASTA = os.path.expanduser(r"~/CONSORCIO IRMA SANTA DULCE/OTF3 - TECNICA/ENGENHA
 SAIDA = os.path.join(os.path.dirname(__file__), "..", "js", "dados", "pecas.js")
 
 # desenho de arranjo -> (segmento, fase); os que ainda não estão na pasta entram como pendentes.
-# Segmento 03: o DWG-00022 e o 00023 são arranjo geral e seções, sem quadro de pré-moldados (o título na planilha da Engenharia é outro)
+# Vale o carimbo do desenho: a planilha da Engenharia troca os títulos do 00022/00023 (arranjo geral e seções) e do 00030 (arranjo do 03)
 ARRANJOS = {
     "00015": ("01A", "1ª fase"), "00016": ("01A", "2ª fase"), "00017": ("01A", "3ª fase"),
     "00018": ("01B", "1ª fase"), "00019": ("01B", "2ª fase"),
     "00020": ("02", "1ª fase"), "00021": ("02", "2ª fase"),
+    "00030": ("03", "1ª e 2ª fase"),
     "00202": ("04", "1ª fase"), "00203": ("04", "2ª fase"), "00204": ("04", "3ª fase"), "00205": ("04", "3ª fase"),
 }
-FORMAS = ["00033", "00034", "00035", "00036", "00037", "00038", "00039", "00040", "00041", "00042", "00043",
+FORMAS = ["00032", "00033", "00034", "00035", "00036", "00037", "00038", "00039", "00040", "00041", "00042", "00043",
           "00044", "00045", "00057", "00058", "00059", "00060", "00061", "00062", "00063",
           "00208", "00209", "00210", "00211", "00212", "00213"]
 # divergências conferidas à mão entre o quadro do desenho de forma e o arranjo (vale o arranjo)
 DIVERGENCIAS = [
     {"tipo": "PM-215", "seg": "02", "forma": 110, "desenhoForma": "DWG-00058-A1"},
     {"tipo": "PM-216", "seg": "02", "forma": 4, "desenhoForma": "DWG-00058-A1"},
+    {"tipo": "PM-232", "seg": "03", "forma": 18, "desenhoForma": "DWG-00032-0"},
 ]
 # quadro de PDF sem texto (letras viraram desenho), lido à mão: tipo -> (área, volume, peso). Vale só para a revisão citada
 QUADRO_A_MAO = {"DWG-00039-B": {"PM-201": (15.4, 3.64, 9.83), "PM-201A": (15.4, 3.64, 9.83), "PM-202": (15.05, 3.53, 9.53)}}
@@ -59,7 +61,7 @@ def num(s):
 def main():
     if not os.path.isdir(PASTA):
         sys.exit("Pasta dos projetos não encontrada: " + PASTA)
-    quantidades, pendentes, fontes = [], ["Segmento 03 · só com as peças do projeto básico, para consulta"], []
+    quantidades, pendentes, fontes = [], [], []
     for n, (seg, fase) in ARRANJOS.items():
         f = pdf_de(n)
         if not f:
@@ -98,7 +100,7 @@ def main():
         tipos.setdefault(t, {"area": None, "volume": None, "peso": None, "forma": None})
         tipos[t]["familia"] = familia(t)
     for d in DIVERGENCIAS:
-        d["arranjo"] = next((q["qtd"] for q in quantidades if q["seg"] == d["seg"] and q["tipo"] == d["tipo"]), None)
+        d["arranjo"] = next((q["qtd"] for q in quantidades if q["seg"] == d["seg"] and q["tipo"] == d["tipo"]), 0)
 
     dados = {"gerado": datetime.date.today().isoformat(), "fontes": sorted(set(fontes)), "pendentes": pendentes,
              "tipos": dict(sorted(tipos.items(), key=lambda kv: (len(kv[0]), kv[0]))),

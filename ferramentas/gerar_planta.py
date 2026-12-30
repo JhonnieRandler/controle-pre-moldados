@@ -31,9 +31,9 @@ SAIDA = os.path.join(AQUI, "..", "js", "dados", "planta.js")
 FUNDO = os.path.join(AQUI, "..", "js", "dados", "fundo.js")
 ARRANJOS = {"00015": ("01A", "1ª fase"), "00016": ("01A", "2ª fase"), "00017": ("01A", "3ª fase"),
             "00018": ("01B", "1ª fase"), "00019": ("01B", "2ª fase"), "00020": ("02", "1ª fase"), "00021": ("02", "2ª fase"),
-            # 03 sem arranjo de pré-moldados do executivo: o DWG-00022 e o 00023 são arranjo geral e seções
+            "00030": ("03", "1ª e 2ª fase"),
             "00202": ("04", "1ª fase"), "00203": ("04", "2ª fase"), "00204": ("04", "3ª fase"), "00205": ("04", "3ª fase")}
-# segmento 03 sem executivo emitido: as peças vêm dos arranjos do projeto BÁSICO (outra tipologia: PM-U, PM-LAJE...)
+# segmento 03 sem o DWG-00030 na pasta: as peças vêm dos arranjos do projeto BÁSICO (outra tipologia: PM-U, PM-LAJE...)
 PASTA_BSC = os.path.join(PASTA, "..", "..", "..", "01. PROJETOS BÁSICOS", "01. CIVIL", "02. SUPERESTRUTURA")
 BASICO_03 = {"ARJ-00008": "1ª etapa (básico)", "ARJ-00009": "2ª etapa (básico)", "ARJ-00010": "3ª etapa (básico)"}
 # revisão e título de cada desenho: controle de projetos da engenharia
@@ -359,7 +359,13 @@ def pecas_do_desenho(arq, seg, fase, EST, rotulo):
                 col = [(g, q) for g, q in modelo.values() if abs(q[0] - p[0]) < 50]
                 if not col: print(f"    {rotulo}: sem contorno para {t} em ({p[0]:.0f}, {p[1]:.0f})"); continue
                 modelo[t] = col[0]
-            g, q = modelo[t]; polys.append(translate(g, p[0] - q[0], p[1] - q[1])); res.append((t, len(polys) - 1))
+            g, q = modelo[t]; g = translate(g, p[0] - q[0], p[1] - q[1])
+            # rótulo um pouco deslocado na peça: caiu em cima da vizinha, encosta nela com a folga de 2 cm do arranjo
+            viz = max([polys[i] for _, i in res] + [h for _, h in res_b], key=lambda h: h.intersection(g).area, default=None)
+            if viz is not None and viz.intersection(g).area > 1e5:
+                (a0, b0, a1, _), (c0, d0, c1, _) = g.bounds, viz.bounds
+                g = translate(g, c0 - 20 - a1 if a0 < c0 else c1 + 20 - a0, d0 - b0)
+            polys.append(g); res.append((t, len(polys) - 1))
             print(f"    {rotulo}: {t} em ({p[0]:.0f}, {p[1]:.0f}) sem linha fechada no desenho; usado o contorno de uma peça igual da vista")
         for t, i in res:
             # contorno real, no desenho (onde as peças são ortogonais): tira rebarbas finas (< 10 cm) da junção com as
