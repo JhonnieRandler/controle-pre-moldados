@@ -179,7 +179,7 @@
       const c = Math.cos(PL.ang), s = Math.sin(PL.ang), dx = FC.E0 - PL.origem[0], dy = FC.N0 - PL.origem[1];
       const m = [c, s, s, -c, c * dx + s * dy, s * dx - c * dy].map((v) => +v.toFixed(6)).join(" ");
       // cais existente preenchido (faces do próprio fundo, geradas em ferramentas/gerar_planta.py): a laje encosta nele
-      o += `<g pointer-events="none">${(PL.existente || []).map((r) => `<polygon points="${r.map((q) => q.join(",")).join(" ")}" style="fill:${pal.fundo}" fill-opacity="0.22"/>`).join("")}</g>`;
+      o += `<g pointer-events="none">${(PL.existente || []).map((r) => `<polygon points="${r.map((q) => q.join(",")).join(" ")}" style="fill:${pal.fundo}" fill-opacity="0.07"/>`).join("")}</g>`;
       o += `<g transform="matrix(${m})" pointer-events="none"><path d="${FC.d}" style="fill:none;stroke:${pal.fundo}" stroke-width="0.6" opacity="0.45" vector-effect="non-scaling-stroke"/>${FC.pen ? `<path d="${FC.pen}" style="fill:none;stroke:${pal.fundo}" stroke-width="0.5" opacity="0.25" vector-effect="non-scaling-stroke"/>` : ""}</g>`;
     }
     // concreto in loco: cada pedaço já vem com o segmento das peças em volta
@@ -255,7 +255,7 @@
       : `${filtro.fam ? "" : `<i style="background:${COR_FAM.Capitel}"></i>Capitel <i style="background:${COR_FAM.Viga}"></i>Viga <i style="background:${COR_FAM.Laje}"></i>Pré-laje · `}`
         + `<i style="background:var(--pl-arr)"></i>tipo em concretagem <i style="background:var(--pl-cura)"></i>tipo todo concretado <i style="background:${MONT}"></i>peça montada · `)
       + `${filtro.fam ? "" : `<i style="background:${MOLDADO}"></i>concreto in loco · `}`
-      + `${$("#pl-cais").checked ? '<i style="background:var(--muted);opacity:.4"></i>cais existente · ' : ""}`
+      + `${$("#pl-cais").checked ? '<i style="background:var(--muted);opacity:.2"></i>cais existente · ' : ""}`
       + `${fmt(d.n - nb)} peças${nb ? ` + ${fmt(nb)} do básico (tracejadas)` : ""}`
       + (Object.keys(PL.diferencas).length ? ` · desenho × tabela: ${Object.entries(PL.diferencas).map(([k, [a, b]]) => `${esc(k)} ${a}/${b}`).join(", ")}` : "");
     enquadrar(false);
